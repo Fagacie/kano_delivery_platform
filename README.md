@@ -1,5 +1,30 @@
 # Kano Delivery Platform
+# Kano Delivery Platform
 
+A technology platform for on-demand delivery and logistics services, initially focused on Kano State, Nigeria.
+
+## Architecture
+
+- Customer Mobile App: Flutter
+- Rider Mobile App: Flutter
+- Admin Dashboard: Next.js
+- Backend API: NestJS
+- Database: PostgreSQL + PostGIS
+- Cache/Queue: Redis
+- AI/ML Services: Python + FastAPI
+- Infrastructure: Docker
+- Version Control: GitHub
+
+## Project Status
+
+Early-stage product development.
+
+## Objectives
+
+1. Validate the Kano delivery market.
+2. Build a reliable delivery management platform.
+3. Develop intelligent logistics capabilities.
+4. Establish a scalable technology foundation.
 This repository contains the monorepo structure for the Kano Delivery Platform.
 
 ## Structure
