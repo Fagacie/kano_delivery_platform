@@ -92,9 +92,14 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  passwordResetToken   String?
+  passwordResetExpires DateTime?
+
   customerProfile CustomerProfile?
   riderProfile    RiderProfile?
   merchantProfile MerchantProfile?
+
+  refreshTokens RefreshToken[]
 
   addresses  Address[]
   deliveries Delivery[] @relation("CustomerDeliveries")
@@ -287,4 +292,21 @@ model Delivery {
   @@index([status])
   @@index([createdAt])
   @@map("deliveries")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String
+  isRevoked Boolean  @default(false)
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
 }
