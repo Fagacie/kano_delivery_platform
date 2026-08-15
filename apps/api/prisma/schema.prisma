@@ -11,6 +11,7 @@ datasource db {
 enum UserRole {
   CUSTOMER
   RIDER
+  MERCHANT
   ADMIN
   OPERATIONS
 }
@@ -25,6 +26,14 @@ enum RiderStatus {
   OFFLINE
   ONLINE
   BUSY
+  SUSPENDED
+}
+
+enum MerchantVerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
   SUSPENDED
 }
 
@@ -60,6 +69,16 @@ enum PackageSize {
   LARGE
 }
 
+enum LocationType {
+  PICKUP
+  DESTINATION
+}
+
+enum ZoneStatus {
+  ACTIVE
+  INACTIVE
+}
+
 model User {
   id           String     @id @default(uuid()) @db.Uuid
   phone        String     @unique
@@ -75,6 +94,7 @@ model User {
 
   customerProfile CustomerProfile?
   riderProfile    RiderProfile?
+  merchantProfile MerchantProfile?
 
   addresses  Address[]
   deliveries Delivery[] @relation("CustomerDeliveries")
@@ -107,12 +127,29 @@ model RiderProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vehicle    Vehicle?
-  deliveries Delivery[] @relation("RiderDeliveries")
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle         Vehicle?
+  deliveries      Delivery[]            @relation("RiderDeliveries")
+  locationUpdates RiderLocationUpdate[]
 
   @@index([status])
   @@map("rider_profiles")
+}
+
+model MerchantProfile {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  userId             String                     @unique @db.Uuid
+  businessName       String
+  businessPhone      String
+  verificationStatus MerchantVerificationStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries Delivery[] @relation("MerchantDeliveries")
+
+  @@map("merchants")
 }
 
 model Vehicle {
@@ -141,8 +178,7 @@ model Address {
   area         String?
   city         String
   state        String
-  latitude     Decimal @db.Decimal(10, 7)
-  longitude    Decimal @db.Decimal(10, 7)
+  location     Unsupported("geography(Point, 4326)")
   instructions String?
 
   createdAt DateTime @default(now())
@@ -158,10 +194,55 @@ model Address {
   @@map("addresses")
 }
 
+model DeliveryLocation {
+  id           String       @id @default(uuid()) @db.Uuid
+  deliveryId   String       @db.Uuid
+  type         LocationType
+  addressLine  String
+  area         String
+  city         String
+  state        String
+  location     Unsupported("geography(Point, 4326)")
+  instructions String?
+  createdAt    DateTime     @default(now())
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@map("delivery_locations")
+}
+
+model RiderLocationUpdate {
+  id         String   @id @default(uuid()) @db.Uuid
+  riderId    String   @db.Uuid
+  deliveryId String?  @db.Uuid
+  location   Unsupported("geography(Point, 4326)")
+  accuracyM  Decimal? @db.Decimal(10, 2)
+  recordedAt DateTime
+
+  rider    RiderProfile @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  delivery Delivery?    @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+
+  @@map("rider_location_updates")
+}
+
+model DeliveryZone {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  boundary    Unsupported("geography(Polygon, 4326)")
+  status      ZoneStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("delivery_zones")
+}
+
 model Delivery {
   id String @id @default(uuid()) @db.Uuid
 
   customerId String  @db.Uuid
+  merchantId String? @db.Uuid
   riderId    String? @db.Uuid
 
   pickupAddressId      String @db.Uuid
@@ -190,13 +271,18 @@ model Delivery {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  customer User          @relation("CustomerDeliveries", fields: [customerId], references: [id])
-  rider    RiderProfile? @relation("RiderDeliveries", fields: [riderId], references: [id])
+  customer User             @relation("CustomerDeliveries", fields: [customerId], references: [id])
+  merchant MerchantProfile? @relation("MerchantDeliveries", fields: [merchantId], references: [id])
+  rider    RiderProfile?    @relation("RiderDeliveries", fields: [riderId], references: [id])
 
   pickupAddress      Address @relation("PickupAddress", fields: [pickupAddressId], references: [id])
   destinationAddress Address @relation("DestinationAddress", fields: [destinationAddressId], references: [id])
 
+  deliveryLocations    DeliveryLocation[]
+  riderLocationUpdates RiderLocationUpdate[]
+
   @@index([customerId])
+  @@index([merchantId])
   @@index([riderId])
   @@index([status])
   @@index([createdAt])
