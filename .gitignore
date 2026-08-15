@@ -8,13 +8,14 @@ node_modules/
 .next/
 out/
 .npm/
+.pnpm-store/
+dist/
 
 # Python
 __pycache__/
 *.pyc
 .venv/
 venv/
-.env
 
 # Flutter / Dart
 .dart_tool/
@@ -26,6 +27,7 @@ build/
 # IDE
 .vscode/
 .idea/
+.windsurf/
 
 # Docker
 *.log

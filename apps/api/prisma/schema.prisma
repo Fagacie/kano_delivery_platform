@@ -1,0 +1,204 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  RIDER
+  ADMIN
+  OPERATIONS
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum RiderStatus {
+  OFFLINE
+  ONLINE
+  BUSY
+  SUSPENDED
+}
+
+enum VehicleType {
+  MOTORCYCLE
+  CAR
+  VAN
+}
+
+enum DeliveryStatus {
+  DRAFT
+  QUOTED
+  CONFIRMED
+  SEARCHING_RIDER
+  RIDER_ASSIGNED
+  RIDER_ARRIVING_PICKUP
+  PICKED_UP
+  IN_TRANSIT
+  ARRIVING_DESTINATION
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+enum DeliveryPriority {
+  STANDARD
+  EXPRESS
+}
+
+enum PackageSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  phone        String     @unique
+  email        String?    @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customerProfile CustomerProfile?
+  riderProfile    RiderProfile?
+
+  addresses  Address[]
+  deliveries Delivery[] @relation("CustomerDeliveries")
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profiles")
+}
+
+model RiderProfile {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @unique @db.Uuid
+  status        RiderStatus @default(OFFLINE)
+  vehicleType   VehicleType
+  licenseNumber String?     @unique
+  rating        Decimal?    @db.Decimal(3, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle    Vehicle?
+  deliveries Delivery[] @relation("RiderDeliveries")
+
+  @@index([status])
+  @@map("rider_profiles")
+}
+
+model Vehicle {
+  id           String      @id @default(uuid()) @db.Uuid
+  riderId      String      @unique @db.Uuid
+  type         VehicleType
+  registration String?     @unique
+  make         String?
+  model        String?
+  color        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rider RiderProfile @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@map("vehicles")
+}
+
+model Address {
+  id     String  @id @default(uuid()) @db.Uuid
+  userId String? @db.Uuid
+
+  label        String?
+  addressLine  String
+  area         String?
+  city         String
+  state        String
+  latitude     Decimal @db.Decimal(10, 7)
+  longitude    Decimal @db.Decimal(10, 7)
+  instructions String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  pickupDeliveries      Delivery[] @relation("PickupAddress")
+  destinationDeliveries Delivery[] @relation("DestinationAddress")
+
+  @@index([userId])
+  @@index([city, state])
+  @@map("addresses")
+}
+
+model Delivery {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId String  @db.Uuid
+  riderId    String? @db.Uuid
+
+  pickupAddressId      String @db.Uuid
+  destinationAddressId String @db.Uuid
+
+  status   DeliveryStatus   @default(DRAFT)
+  priority DeliveryPriority @default(STANDARD)
+
+  packageDescription String
+  packageCategory    String?
+  packageSize        PackageSize
+  packageWeightKg    Decimal?    @db.Decimal(8, 2)
+  packageValue       Decimal?    @db.Decimal(12, 2)
+  fragile            Boolean     @default(false)
+
+  quotedAmount Decimal? @db.Decimal(12, 2)
+  finalAmount  Decimal? @db.Decimal(12, 2)
+  currency     String   @default("NGN")
+
+  requestedAt DateTime  @default(now())
+  confirmedAt DateTime?
+  pickedUpAt  DateTime?
+  deliveredAt DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer User          @relation("CustomerDeliveries", fields: [customerId], references: [id])
+  rider    RiderProfile? @relation("RiderDeliveries", fields: [riderId], references: [id])
+
+  pickupAddress      Address @relation("PickupAddress", fields: [pickupAddressId], references: [id])
+  destinationAddress Address @relation("DestinationAddress", fields: [destinationAddressId], references: [id])
+
+  @@index([customerId])
+  @@index([riderId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("deliveries")
+}
