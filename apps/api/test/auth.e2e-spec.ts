@@ -133,4 +133,20 @@ describe('AuthController (e2e)', () => {
       })
       .expect(401);
   });
+
+  it('rate limits authentication endpoints after 20 requests', async () => {
+    // The limit is 20 per IP per minute.
+    let status = 200;
+    for (let i = 0; i < 21; i++) {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({
+          phone: testPhone,
+          password: 'wrongpassword',
+        });
+      status = res.status;
+    }
+    
+    expect(status).toBe(429);
+  });
 });
