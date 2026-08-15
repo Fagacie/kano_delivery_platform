@@ -13,17 +13,17 @@ class ApiConfig {
     const bool isProd = bool.fromEnvironment('dart.vm.product');
 
     if (isProd) {
-      return 'https://api.kanodelivery.com/api'; // Future production URL
+      return 'https://api.kanodelivery.com/api/v1'; // Future production URL
     }
 
     try {
       if (Platform.isAndroid) {
-        return 'http://10.0.2.2:3000';
+        return 'http://10.0.2.2:3000/api/v1';
       }
     } catch (e) {
       // Platform is not supported on web
     }
 
-    return 'http://localhost:3000';
+    return 'http://localhost:3000/api/v1';
   }
 }
