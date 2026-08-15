@@ -1,0 +1,46 @@
+import 'package:dio/dio.dart';
+import '../config/api_config.dart';
+import '../storage/token_storage.dart';
+import '../interceptors/auth_interceptor.dart';
+import '../api/auth_api.dart';
+
+class ApiClient {
+  late final Dio dio;
+  late final TokenStorage tokenStorage;
+  late final AuthApi auth;
+
+  ApiClient({TokenStorage? storage}) {
+    tokenStorage = storage ?? TokenStorage();
+    
+    dio = Dio(BaseOptions(
+      baseUrl: ApiConfig.baseUrl,
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 10),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ));
+
+    // Add interceptors
+    dio.interceptors.add(
+      AuthInterceptor(
+        tokenStorage: tokenStorage,
+        dio: dio,
+      ),
+    );
+
+    // Initialize APIs
+    auth = AuthApi(dio: dio);
+  }
+
+  /// Health check endpoint to verify backend connectivity
+  Future<bool> checkHealth() async {
+    try {
+      final response = await dio.get('/health');
+      return response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+}
