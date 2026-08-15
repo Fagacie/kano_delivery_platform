@@ -22,3 +22,16 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+gradle.projectsEvaluated {
+    subprojects {
+        if (project.name == "jni" || project.name == "jni_flutter") {
+            tasks.configureEach {
+                if (name.contains("CMake")) {
+                    enabled = false
+                }
+            }
+        }
+    }
+}
+

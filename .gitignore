@@ -36,3 +36,6 @@ build/
 .env
 .env.*
 !.env.example
+# Local JDK overrides
+jdk-17/
+jdk-17.zip
