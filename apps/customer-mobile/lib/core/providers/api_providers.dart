@@ -9,3 +9,11 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   final tokenStorage = ref.watch(tokenStorageProvider);
   return ApiClient(storage: tokenStorage);
 });
+
+final userApiProvider = Provider<UserApi>((ref) {
+  return ref.watch(apiClientProvider).users;
+});
+
+final addressApiProvider = Provider<AddressApi>((ref) {
+  return ref.watch(apiClientProvider).addresses;
+});

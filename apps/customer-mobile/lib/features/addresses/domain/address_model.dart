@@ -1,43 +1,55 @@
 class Address {
   final String id;
-  final String customerId;
-  final String label;
-  final String formattedAddress;
+  final String? userId; // Prisma uses userId (optional relation)
+  final String? label;
+  final String addressLine;
+  final String? area;
+  final String city;
+  final String state;
   final double latitude;
   final double longitude;
-  final bool isDefault;
+  final String? instructions;
 
   Address({
     required this.id,
-    required this.customerId,
-    required this.label,
-    required this.formattedAddress,
+    this.userId,
+    this.label,
+    required this.addressLine,
+    this.area,
+    required this.city,
+    required this.state,
     required this.latitude,
     required this.longitude,
-    this.isDefault = false,
+    this.instructions,
   });
 
   factory Address.fromJson(Map<String, dynamic> json) {
     return Address(
       id: json['id'] as String,
-      customerId: json['customerId'] as String,
-      label: json['label'] as String,
-      formattedAddress: json['formattedAddress'] as String,
+      userId: json['userId'] as String?,
+      label: json['label'] as String?,
+      addressLine: json['addressLine'] as String,
+      area: json['area'] as String?,
+      city: json['city'] as String,
+      state: json['state'] as String,
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
-      isDefault: json['isDefault'] as bool? ?? false,
+      instructions: json['instructions'] as String?,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'customerId': customerId,
+      'userId': userId,
       'label': label,
-      'formattedAddress': formattedAddress,
+      'addressLine': addressLine,
+      'area': area,
+      'city': city,
+      'state': state,
       'latitude': latitude,
       'longitude': longitude,
-      'isDefault': isDefault,
+      'instructions': instructions,
     };
   }
 }

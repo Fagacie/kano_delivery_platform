@@ -3,11 +3,15 @@ import '../config/api_config.dart';
 import '../storage/token_storage.dart';
 import '../interceptors/auth_interceptor.dart';
 import '../api/auth_api.dart';
+import '../api/user_api.dart';
+import '../api/address_api.dart';
 
 class ApiClient {
   late final Dio dio;
   late final TokenStorage tokenStorage;
   late final AuthApi auth;
+  late final UserApi users;
+  late final AddressApi addresses;
 
   ApiClient({TokenStorage? storage}) {
     tokenStorage = storage ?? TokenStorage();
@@ -32,6 +36,8 @@ class ApiClient {
 
     // Initialize APIs
     auth = AuthApi(dio: dio);
+    users = UserApi(dio: dio);
+    addresses = AddressApi(dio: dio);
   }
 
   /// Health check endpoint to verify backend connectivity
