@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/providers/api_providers.dart';
 
-final profileProvider = AsyncNotifierProvider<ProfileNotifier, Map<String, dynamic>?>(() {
-  return ProfileNotifier();
-});
+final profileProvider =
+    AsyncNotifierProvider<ProfileNotifier, Map<String, dynamic>?>(() {
+      return ProfileNotifier();
+    });
 
 class ProfileNotifier extends AsyncNotifier<Map<String, dynamic>?> {
   @override

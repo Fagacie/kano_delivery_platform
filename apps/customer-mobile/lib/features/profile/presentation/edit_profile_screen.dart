@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/profile_provider.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -20,8 +21,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _firstNameController = TextEditingController(text: widget.initialData['firstName']);
-    _lastNameController = TextEditingController(text: widget.initialData['lastName']);
+    _firstNameController = TextEditingController(
+      text: widget.initialData['firstName'],
+    );
+    _lastNameController = TextEditingController(
+      text: widget.initialData['lastName'],
+    );
     _emailController = TextEditingController(text: widget.initialData['email']);
   }
 
@@ -36,10 +41,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    await ref.read(profileProvider.notifier).updateProfile(
+    await ref
+        .read(profileProvider.notifier)
+        .updateProfile(
           firstName: _firstNameController.text.trim(),
           lastName: _lastNameController.text.trim(),
-          email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
         );
 
     if (mounted) {
@@ -62,9 +71,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final isLoading = ref.watch(profileProvider).isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Profile'),
-      ),
+      appBar: AppBar(title: const Text('Edit Profile')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -73,14 +80,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             TextFormField(
               controller: _firstNameController,
               decoration: const InputDecoration(labelText: 'First Name'),
-              validator: (v) => v == null || v.isEmpty ? 'First name is required' : null,
+              validator: (v) =>
+                  v == null || v.isEmpty ? 'First name is required' : null,
               enabled: !isLoading,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _lastNameController,
               decoration: const InputDecoration(labelText: 'Last Name'),
-              validator: (v) => v == null || v.isEmpty ? 'Last name is required' : null,
+              validator: (v) =>
+                  v == null || v.isEmpty ? 'Last name is required' : null,
               enabled: !isLoading,
             ),
             const SizedBox(height: 16),

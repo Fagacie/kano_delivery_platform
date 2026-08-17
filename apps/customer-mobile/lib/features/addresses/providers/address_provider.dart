@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/providers/api_providers.dart';
 import '../domain/address_model.dart';
 
-final addressProvider = AsyncNotifierProvider<AddressNotifier, List<Address>>(() {
-  return AddressNotifier();
-});
+final addressProvider = AsyncNotifierProvider<AddressNotifier, List<Address>>(
+  () {
+    return AddressNotifier();
+  },
+);
 
 class AddressNotifier extends AsyncNotifier<List<Address>> {
   @override
@@ -16,7 +19,9 @@ class AddressNotifier extends AsyncNotifier<List<Address>> {
     try {
       final addressApi = ref.read(addressApiProvider);
       final addressesData = await addressApi.getAddresses();
-      return addressesData.map((e) => Address.fromJson(e as Map<String, dynamic>)).toList();
+      return addressesData
+          .map((e) => Address.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       rethrow;
     }
@@ -59,7 +64,7 @@ class AddressNotifier extends AsyncNotifier<List<Address>> {
     try {
       final addressApi = ref.read(addressApiProvider);
       await addressApi.deleteAddress(id);
-      
+
       final updatedList = previousState.where((a) => a.id != id).toList();
       state = AsyncValue.data(updatedList);
     } catch (e, st) {

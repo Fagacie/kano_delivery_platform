@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../addresses/providers/address_provider.dart';
 import '../../addresses/presentation/add_address_screen.dart';
 
@@ -37,7 +38,11 @@ class SelectAddressScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.location_off, size: 64, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.location_off,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 16),
                   const Text('No saved addresses'),
                   const SizedBox(height: 16),

@@ -6,11 +6,7 @@ import 'core/theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(
-    const ProviderScope(
-      child: KanoCustomerApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: KanoCustomerApp()));
 }
 
 class KanoCustomerApp extends ConsumerWidget {

@@ -220,4 +220,33 @@ export class DeliveriesService {
 
     return this.findOneForCustomer(deliveryId, customerId);
   }
+  /**
+   * Get the latest tracking location for an active delivery.
+   */
+  async getTracking(deliveryId: string, customerId: string) {
+    // 1. Verify ownership
+    await this.findOneForCustomer(deliveryId, customerId);
+
+    // 2. Fetch the latest rider location update
+    const locations = await this.prisma.$queryRaw<any[]>`
+      SELECT 
+        id,
+        "riderId",
+        "deliveryId",
+        ST_X(location::geometry) as longitude,
+        ST_Y(location::geometry) as latitude,
+        "accuracyM",
+        "recordedAt"
+      FROM rider_location_updates
+      WHERE "deliveryId" = ${deliveryId}::uuid
+      ORDER BY "recordedAt" DESC
+      LIMIT 1
+    `;
+
+    if (!locations || locations.length === 0) {
+      return null;
+    }
+
+    return locations[0];
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/address_provider.dart';
 import 'add_address_screen.dart';
 
@@ -41,17 +42,15 @@ class AddressBookScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Text(
                     'No addresses saved',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.grey.shade600,
-                        ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Save your frequent delivery locations\nfor faster checkout.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey.shade500,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Colors.grey.shade500),
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton.icon(
@@ -90,21 +89,30 @@ class AddressBookScreen extends ConsumerWidget {
                           context: context,
                           builder: (context) => AlertDialog(
                             title: const Text('Delete Address?'),
-                            content: const Text('Are you sure you want to delete this address?'),
+                            content: const Text(
+                              'Are you sure you want to delete this address?',
+                            ),
                             actions: [
                               TextButton(
-                                onPressed: () => Navigator.of(context).pop(false),
+                                onPressed: () =>
+                                    Navigator.of(context).pop(false),
                                 child: const Text('Cancel'),
                               ),
                               TextButton(
-                                onPressed: () => Navigator.of(context).pop(true),
-                                child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                onPressed: () =>
+                                    Navigator.of(context).pop(true),
+                                child: const Text(
+                                  'Delete',
+                                  style: TextStyle(color: Colors.red),
+                                ),
                               ),
                             ],
                           ),
                         );
                         if (confirm == true) {
-                          ref.read(addressProvider.notifier).deleteAddress(address.id);
+                          ref
+                              .read(addressProvider.notifier)
+                              .deleteAddress(address.id);
                         }
                       },
                     ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 import '../../../core/providers/api_providers.dart';
 import '../domain/delivery_model.dart';
 import '../providers/delivery_provider.dart';
+import '../providers/tracking_provider.dart';
 
 class DeliveryDetailScreen extends ConsumerStatefulWidget {
   final String deliveryId;
@@ -35,7 +38,9 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cancel Delivery'),
-        content: const Text('Are you sure you want to cancel this delivery request?'),
+        content: const Text(
+          'Are you sure you want to cancel this delivery request?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -43,7 +48,10 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Yes, Cancel'),
           ),
         ],
@@ -54,7 +62,9 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
 
     setState(() => _isCancelling = true);
     try {
-      await ref.read(deliveryListProvider.notifier).cancelDelivery(widget.deliveryId);
+      await ref
+          .read(deliveryListProvider.notifier)
+          .cancelDelivery(widget.deliveryId);
       if (mounted) {
         setState(() {
           _deliveryFuture = _fetchDelivery();
@@ -65,9 +75,8 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to cancel: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to cancel: $e')));
       }
     } finally {
       if (mounted) setState(() => _isCancelling = false);
@@ -77,9 +86,7 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Delivery Details'),
-      ),
+      appBar: AppBar(title: const Text('Delivery Details')),
       body: FutureBuilder<Delivery>(
         future: _deliveryFuture,
         builder: (context, snapshot) {
@@ -104,21 +111,28 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                       Text(
                         delivery.displayStatus,
                         style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold),
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       if (delivery.priority == 'EXPRESS')
                         Container(
                           margin: const EdgeInsets.only(top: 8),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.orange.shade100,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text('EXPRESS DELIVERY',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.orange.shade800)),
+                          child: Text(
+                            'EXPRESS DELIVERY',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.orange.shade800,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -134,12 +148,16 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Quoted Price',
-                              style: TextStyle(fontSize: 16)),
+                          const Text(
+                            'Quoted Price',
+                            style: TextStyle(fontSize: 16),
+                          ),
                           Text(
                             '${delivery.currency} ${delivery.quotedAmount!.toStringAsFixed(2)}',
                             style: const TextStyle(
-                                fontSize: 22, fontWeight: FontWeight.bold),
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
@@ -163,6 +181,19 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // Map View
+                if (delivery.isActive || delivery.status == 'DELIVERED') ...[
+                  _SectionTitle(title: 'Live Tracking'),
+                  SizedBox(
+                    height: 250,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: _DeliveryMap(delivery: delivery),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 // Package Info
                 _SectionTitle(title: 'Package Details'),
                 Card(
@@ -171,26 +202,31 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                     child: Column(
                       children: [
                         _InfoRow(
-                            label: 'Description',
-                            value: delivery.packageDescription),
+                          label: 'Description',
+                          value: delivery.packageDescription,
+                        ),
                         if (delivery.packageCategory != null)
                           _InfoRow(
-                              label: 'Category',
-                              value: delivery.packageCategory!),
+                            label: 'Category',
+                            value: delivery.packageCategory!,
+                          ),
                         _InfoRow(label: 'Size', value: delivery.packageSize),
                         if (delivery.packageWeightKg != null)
                           _InfoRow(
-                              label: 'Weight',
-                              value:
-                                  '${delivery.packageWeightKg!.toStringAsFixed(1)} kg'),
+                            label: 'Weight',
+                            value:
+                                '${delivery.packageWeightKg!.toStringAsFixed(1)} kg',
+                          ),
                         if (delivery.packageValue != null)
                           _InfoRow(
-                              label: 'Declared Value',
-                              value:
-                                  '₦${delivery.packageValue!.toStringAsFixed(2)}'),
+                            label: 'Declared Value',
+                            value:
+                                '₦${delivery.packageValue!.toStringAsFixed(2)}',
+                          ),
                         _InfoRow(
-                            label: 'Fragile',
-                            value: delivery.fragile ? 'Yes' : 'No'),
+                          label: 'Fragile',
+                          value: delivery.fragile ? 'Yes' : 'No',
+                        ),
                       ],
                     ),
                   ),
@@ -205,24 +241,29 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                     child: Column(
                       children: [
                         _TimelineRow(
-                            label: 'Requested',
-                            time: delivery.requestedAt),
+                          label: 'Requested',
+                          time: delivery.requestedAt,
+                        ),
                         if (delivery.confirmedAt != null)
                           _TimelineRow(
-                              label: 'Confirmed',
-                              time: delivery.confirmedAt!),
+                            label: 'Confirmed',
+                            time: delivery.confirmedAt!,
+                          ),
                         if (delivery.pickedUpAt != null)
                           _TimelineRow(
-                              label: 'Picked Up',
-                              time: delivery.pickedUpAt!),
+                            label: 'Picked Up',
+                            time: delivery.pickedUpAt!,
+                          ),
                         if (delivery.deliveredAt != null)
                           _TimelineRow(
-                              label: 'Delivered',
-                              time: delivery.deliveredAt!),
+                            label: 'Delivered',
+                            time: delivery.deliveredAt!,
+                          ),
                         if (delivery.cancelledAt != null)
                           _TimelineRow(
-                              label: 'Cancelled',
-                              time: delivery.cancelledAt!),
+                            label: 'Cancelled',
+                            time: delivery.cancelledAt!,
+                          ),
                       ],
                     ),
                   ),
@@ -244,7 +285,10 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.red,
+                              ),
                             )
                           : const Text('Cancel Delivery'),
                     ),
@@ -291,11 +335,11 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(title,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold)),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
     );
   }
 }
@@ -363,5 +407,145 @@ class _TimelineRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _DeliveryMap extends ConsumerStatefulWidget {
+  final Delivery delivery;
+  const _DeliveryMap({required this.delivery});
+
+  @override
+  ConsumerState<_DeliveryMap> createState() => _DeliveryMapState();
+}
+
+class _DeliveryMapState extends ConsumerState<_DeliveryMap> {
+  GoogleMapController? _mapController;
+  bool _isMapCreated = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final trackingState = ref.watch(trackingProvider(widget.delivery.id));
+    final riderLocation = trackingState.valueOrNull;
+
+    final markers = <Marker>{};
+
+    final pickup = widget.delivery.pickupAddress;
+    if (pickup != null && pickup.latitude != null && pickup.longitude != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('pickup'),
+          position: LatLng(pickup.latitude!, pickup.longitude!),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
+          infoWindow: const InfoWindow(title: 'Pickup'),
+        ),
+      );
+    }
+
+    final dest = widget.delivery.destinationAddress;
+    if (dest != null && dest.latitude != null && dest.longitude != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('destination'),
+          position: LatLng(dest.latitude!, dest.longitude!),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+          infoWindow: const InfoWindow(title: 'Destination'),
+        ),
+      );
+    }
+
+    if (riderLocation != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('rider'),
+          position: LatLng(riderLocation.latitude, riderLocation.longitude),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+          infoWindow: const InfoWindow(title: 'Rider'),
+        ),
+      );
+    }
+
+    if (_isMapCreated && _mapController != null) {
+      _updateCamera(markers);
+    }
+
+    final initialTarget =
+        pickup != null && pickup.latitude != null && pickup.longitude != null
+        ? LatLng(pickup.latitude!, pickup.longitude!)
+        : const LatLng(0, 0);
+
+    return Stack(
+      children: [
+        GoogleMap(
+          initialCameraPosition: CameraPosition(
+            target: initialTarget,
+            zoom: 14,
+          ),
+          markers: markers,
+          onMapCreated: (controller) {
+            _mapController = controller;
+            _isMapCreated = true;
+            _updateCamera(markers);
+          },
+          myLocationEnabled: false,
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: true,
+        ),
+        if (trackingState.isLoading && riderLocation == null)
+          const Positioned(
+            top: 8,
+            right: 8,
+            child: CircleAvatar(
+              backgroundColor: Colors.white,
+              radius: 16,
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _updateCamera(Set<Marker> markers) {
+    if (markers.isEmpty) return;
+
+    if (markers.length == 1) {
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(markers.first.position, 14),
+      );
+      return;
+    }
+
+    double minLat = markers.first.position.latitude;
+    double minLng = markers.first.position.longitude;
+    double maxLat = markers.first.position.latitude;
+    double maxLng = markers.first.position.longitude;
+
+    for (final marker in markers) {
+      if (marker.position.latitude < minLat) {
+        minLat = marker.position.latitude;
+      }
+      if (marker.position.longitude < minLng) {
+        minLng = marker.position.longitude;
+      }
+      if (marker.position.latitude > maxLat) {
+        maxLat = marker.position.latitude;
+      }
+      if (marker.position.longitude > maxLng) {
+        maxLng = marker.position.longitude;
+      }
+    }
+
+    final bounds = LatLngBounds(
+      southwest: LatLng(minLat, minLng),
+      northeast: LatLng(maxLat, maxLng),
+    );
+
+    // Provide some padding so markers aren't exactly on the edge
+    _mapController?.animateCamera(CameraUpdate.newLatLngBounds(bounds, 50.0));
   }
 }

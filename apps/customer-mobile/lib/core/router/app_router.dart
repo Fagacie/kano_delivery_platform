@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,8 +24,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final isAuth = authState.status == AuthStatus.authenticated;
       final isSplash = authState.status == AuthStatus.initial;
-      
-      final isAuthRoute = state.uri.path == '/login' ||
+
+      final isAuthRoute =
+          state.uri.path == '/login' ||
           state.uri.path == '/register' ||
           state.uri.path == '/welcome' ||
           state.uri.path == '/forgot-password' ||
@@ -83,9 +83,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/delivery/:id',
-        builder: (context, state) => DeliveryDetailScreen(
-          deliveryId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            DeliveryDetailScreen(deliveryId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/addresses',
@@ -96,10 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),

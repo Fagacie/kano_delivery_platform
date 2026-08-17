@@ -1,12 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:api_client/api_client.dart';
+
 import 'api_providers.dart';
 
-enum AuthStatus {
-  initial,
-  unauthenticated,
-  authenticated,
-}
+enum AuthStatus { initial, unauthenticated, authenticated }
 
 class AuthState {
   final AuthStatus status;
@@ -53,7 +50,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(String phone, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final data = await _apiClient.auth.login(phone: phone, password: password);
+      final data = await _apiClient.auth.login(
+        phone: phone,
+        password: password,
+      );
       final accessToken = data['accessToken'];
       final refreshToken = data['refreshToken'];
 
@@ -62,9 +62,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: accessToken,
           refreshToken: refreshToken,
         );
-        state = state.copyWith(status: AuthStatus.authenticated, isLoading: false);
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          isLoading: false,
+        );
       } else {
-        state = state.copyWith(error: 'Invalid token response', isLoading: false);
+        state = state.copyWith(
+          error: 'Invalid token response',
+          isLoading: false,
+        );
       }
     } catch (e) {
       state = state.copyWith(error: _parseError(e), isLoading: false);
@@ -94,9 +100,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: accessToken,
           refreshToken: refreshToken,
         );
-        state = state.copyWith(status: AuthStatus.authenticated, isLoading: false);
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          isLoading: false,
+        );
       } else {
-        state = state.copyWith(error: 'Invalid token response', isLoading: false);
+        state = state.copyWith(
+          error: 'Invalid token response',
+          isLoading: false,
+        );
       }
     } catch (e) {
       state = state.copyWith(error: _parseError(e), isLoading: false);
@@ -114,7 +126,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // Ignore API errors on logout
     } finally {
       await _tokenStorage.clearTokens();
-      state = state.copyWith(status: AuthStatus.unauthenticated, isLoading: false);
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isLoading: false,
+      );
     }
   }
 

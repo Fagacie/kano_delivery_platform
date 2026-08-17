@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../providers/delivery_provider.dart';
 
 class DeliveriesScreen extends ConsumerWidget {
@@ -11,9 +12,7 @@ class DeliveriesScreen extends ConsumerWidget {
     final deliveryState = ref.watch(deliveryListProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Deliveries'),
-      ),
+      appBar: AppBar(title: const Text('My Deliveries')),
       body: deliveryState.when(
         data: (deliveries) {
           if (deliveries.isEmpty) {
@@ -21,14 +20,15 @@ class DeliveriesScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.local_shipping_outlined,
-                      size: 64, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'No deliveries yet',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
+                    style: Theme.of(context).textTheme.titleLarge
                         ?.copyWith(color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 8),
@@ -68,20 +68,28 @@ class DeliveriesScreen extends ConsumerWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _StatusChip(status: delivery.status, label: delivery.displayStatus),
+                              _StatusChip(
+                                status: delivery.status,
+                                label: delivery.displayStatus,
+                              ),
                               if (delivery.priority == 'EXPRESS')
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.orange.shade100,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: Text('EXPRESS',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.orange.shade800)),
+                                  child: Text(
+                                    'EXPRESS',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.orange.shade800,
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
@@ -90,8 +98,11 @@ class DeliveriesScreen extends ConsumerWidget {
                           // Addresses
                           Row(
                             children: [
-                              const Icon(Icons.location_on,
-                                  size: 16, color: Colors.green),
+                              const Icon(
+                                Icons.location_on,
+                                size: 16,
+                                color: Colors.green,
+                              ),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
@@ -107,8 +118,11 @@ class DeliveriesScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(Icons.flag,
-                                  size: 16, color: Colors.red),
+                              const Icon(
+                                Icons.flag,
+                                size: 16,
+                                color: Colors.red,
+                              ),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
@@ -131,13 +145,16 @@ class DeliveriesScreen extends ConsumerWidget {
                                 Text(
                                   '${delivery.currency} ${delivery.quotedAmount!.toStringAsFixed(2)}',
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
                                 ),
                               Text(
                                 _formatDate(delivery.createdAt),
                                 style: TextStyle(
-                                    color: Colors.grey.shade500, fontSize: 12),
+                                  color: Colors.grey.shade500,
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                           ),
@@ -212,8 +229,11 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style:
-            TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
       ),
     );
   }

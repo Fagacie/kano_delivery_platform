@@ -52,4 +52,16 @@ export class DeliveriesController {
       data: delivery,
     };
   }
+
+  @Get(':id/tracking')
+  async getTracking(
+    @Param('id') id: string,
+    @CurrentUser('id') customerId: string,
+  ) {
+    const tracking = await this.deliveriesService.getTracking(id, customerId);
+    return {
+      success: true,
+      data: tracking,
+    };
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
 import 'edit_profile_screen.dart';
@@ -12,16 +13,16 @@ class ProfileScreen extends ConsumerWidget {
     final profileState = ref.watch(profileProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-      ),
+      appBar: AppBar(title: const Text('Profile')),
       body: profileState.when(
         data: (profile) {
           if (profile == null) {
             return const Center(child: Text('Profile not found'));
           }
 
-          final fullName = '${profile['firstName'] ?? ''} ${profile['lastName'] ?? ''}'.trim();
+          final fullName =
+              '${profile['firstName'] ?? ''} ${profile['lastName'] ?? ''}'
+                  .trim();
           final phone = profile['phone'] ?? '';
           final email = profile['email'] ?? 'No email provided';
 
@@ -36,7 +37,10 @@ class ProfileScreen extends ConsumerWidget {
               Text(
                 fullName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -58,7 +62,8 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => EditProfileScreen(initialData: profile),
+                      builder: (context) =>
+                          EditProfileScreen(initialData: profile),
                     ),
                   );
                 },
@@ -66,7 +71,10 @@ class ProfileScreen extends ConsumerWidget {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Logout', style: TextStyle(color: Colors.red)),
+                title: const Text(
+                  'Logout',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () {
                   ref.read(authProvider.notifier).logout();
                 },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../addresses/domain/address_model.dart';
 import '../providers/delivery_provider.dart';
 import 'select_address_screen.dart';
@@ -58,7 +59,9 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_pickupAddress == null || _destinationAddress == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select both pickup and destination addresses')),
+        const SnackBar(
+          content: Text('Please select both pickup and destination addresses'),
+        ),
       );
       return;
     }
@@ -66,7 +69,9 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final delivery = await ref.read(deliveryListProvider.notifier).createDelivery(
+      final delivery = await ref
+          .read(deliveryListProvider.notifier)
+          .createDelivery(
             pickupAddressId: _pickupAddress!.id,
             destinationAddressId: _destinationAddress!.id,
             packageDescription: _descriptionController.text.trim(),
@@ -89,9 +94,8 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -134,9 +138,7 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Request Delivery'),
-      ),
+      appBar: AppBar(title: const Text('Request Delivery')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -145,11 +147,11 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Pickup Address
-              Text('Pickup Address',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Text(
+                'Pickup Address',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               _AddressTile(
                 address: _pickupAddress,
@@ -160,11 +162,11 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
               const SizedBox(height: 20),
 
               // Destination Address
-              Text('Destination Address',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Text(
+                'Destination Address',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               _AddressTile(
                 address: _destinationAddress,
@@ -223,7 +225,8 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
                         labelText: 'Weight (kg)',
                       ),
                       keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                        decimal: true,
+                      ),
                       enabled: !_isSubmitting,
                     ),
                   ),
@@ -231,11 +234,10 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _valueController,
-                      decoration: const InputDecoration(
-                        labelText: 'Value (₦)',
-                      ),
+                      decoration: const InputDecoration(labelText: 'Value (₦)'),
                       keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                        decimal: true,
+                      ),
                       enabled: !_isSubmitting,
                     ),
                   ),
@@ -248,10 +250,11 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
                 initialValue: _priority,
                 decoration: const InputDecoration(labelText: 'Priority'),
                 items: const [
+                  DropdownMenuItem(value: 'STANDARD', child: Text('Standard')),
                   DropdownMenuItem(
-                      value: 'STANDARD', child: Text('Standard')),
-                  DropdownMenuItem(
-                      value: 'EXPRESS', child: Text('Express (1.5x)')),
+                    value: 'EXPRESS',
+                    child: Text('Express (1.5x)'),
+                  ),
                 ],
                 onChanged: _isSubmitting
                     ? null
@@ -284,10 +287,14 @@ class _CreateDeliveryScreenState extends ConsumerState<CreateDeliveryScreen> {
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
-                    : const Text('Get Quote & Submit',
-                        style: TextStyle(fontSize: 16)),
+                    : const Text(
+                        'Get Quote & Submit',
+                        style: TextStyle(fontSize: 16),
+                      ),
               ),
             ],
           ),
@@ -323,23 +330,30 @@ class _AddressTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon,
-                color: address != null ? Colors.blue : Colors.grey.shade400),
+            Icon(
+              icon,
+              color: address != null ? Colors.blue : Colors.grey.shade400,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: address != null
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(address!.label ?? address!.addressLine,
-                            style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${address!.city}, ${address!.state}',
-                            style: TextStyle(
-                                color: Colors.grey.shade600, fontSize: 13)),
+                        Text(
+                          address!.label ?? address!.addressLine,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          '${address!.city}, ${address!.state}',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 13,
+                          ),
+                        ),
                       ],
                     )
-                  : Text(hint,
-                      style: TextStyle(color: Colors.grey.shade500)),
+                  : Text(hint, style: TextStyle(color: Colors.grey.shade500)),
             ),
             Icon(Icons.chevron_right, color: Colors.grey.shade400),
           ],

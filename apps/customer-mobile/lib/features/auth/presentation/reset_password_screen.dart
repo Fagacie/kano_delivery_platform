@@ -8,7 +8,8 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key});
 
   @override
-  ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
@@ -25,13 +26,17 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   void _submit() async {
     if (_formKey.currentState!.validate()) {
-      final success = await ref.read(authProvider.notifier).resetPassword(
+      final success = await ref
+          .read(authProvider.notifier)
+          .resetPassword(
             _tokenController.text.trim(),
             _passwordController.text,
           );
       if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password reset successfully. Please log in.')),
+          const SnackBar(
+            content: Text('Password reset successfully. Please log in.'),
+          ),
         );
         context.go('/login');
       }
@@ -43,9 +48,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     final authState = ref.watch(authProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reset Password'),
-      ),
+      appBar: AppBar(title: const Text('Reset Password')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -58,16 +61,15 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 Text(
                   'Create New Password',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Enter the reset token sent to your phone and a new password.',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Colors.grey.shade600,
-                      ),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 32),
                 if (authState.error != null)
@@ -135,7 +137,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                         )
                       : const Text(
                           'Update Password',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                 ),
               ],

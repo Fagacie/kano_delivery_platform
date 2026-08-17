@@ -86,41 +86,54 @@ class Delivery {
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
       pickupAddress: json['pickupAddress'] != null
-          ? DeliveryAddress.fromJson(json['pickupAddress'] as Map<String, dynamic>)
+          ? DeliveryAddress.fromJson(
+              json['pickupAddress'] as Map<String, dynamic>,
+            )
           : null,
       destinationAddress: json['destinationAddress'] != null
-          ? DeliveryAddress.fromJson(json['destinationAddress'] as Map<String, dynamic>)
+          ? DeliveryAddress.fromJson(
+              json['destinationAddress'] as Map<String, dynamic>,
+            )
           : null,
     );
   }
 
   String get displayStatus {
     switch (status) {
-      case 'DRAFT': return 'Draft';
-      case 'QUOTED': return 'Quoted';
-      case 'CONFIRMED': return 'Confirmed';
-      case 'SEARCHING_RIDER': return 'Searching Rider';
-      case 'RIDER_ASSIGNED': return 'Rider Assigned';
-      case 'RIDER_ARRIVING_PICKUP': return 'Rider Arriving';
-      case 'PICKED_UP': return 'Picked Up';
-      case 'IN_TRANSIT': return 'In Transit';
-      case 'ARRIVING_DESTINATION': return 'Arriving';
-      case 'DELIVERED': return 'Delivered';
-      case 'CANCELLED': return 'Cancelled';
-      case 'FAILED': return 'Failed';
-      default: return status;
+      case 'DRAFT':
+        return 'Draft';
+      case 'QUOTED':
+        return 'Quoted';
+      case 'CONFIRMED':
+        return 'Confirmed';
+      case 'SEARCHING_RIDER':
+        return 'Searching Rider';
+      case 'RIDER_ASSIGNED':
+        return 'Rider Assigned';
+      case 'RIDER_ARRIVING_PICKUP':
+        return 'Rider Arriving';
+      case 'PICKED_UP':
+        return 'Picked Up';
+      case 'IN_TRANSIT':
+        return 'In Transit';
+      case 'ARRIVING_DESTINATION':
+        return 'Arriving';
+      case 'DELIVERED':
+        return 'Delivered';
+      case 'CANCELLED':
+        return 'Cancelled';
+      case 'FAILED':
+        return 'Failed';
+      default:
+        return status;
     }
   }
 
   bool get isActive =>
       status != 'DELIVERED' && status != 'CANCELLED' && status != 'FAILED';
 
-  bool get isCancellable => [
-        'DRAFT',
-        'QUOTED',
-        'SEARCHING_RIDER',
-        'RIDER_ASSIGNED',
-      ].contains(status);
+  bool get isCancellable =>
+      ['DRAFT', 'QUOTED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED'].contains(status);
 }
 
 class DeliveryAddress {
@@ -146,8 +159,12 @@ class DeliveryAddress {
       area: json['area'] as String?,
       city: json['city'] as String? ?? '',
       state: json['state'] as String? ?? '',
-      longitude: json['longitude'] != null ? (json['longitude'] as num).toDouble() : null,
-      latitude: json['latitude'] != null ? (json['latitude'] as num).toDouble() : null,
+      longitude: json['longitude'] != null
+          ? (json['longitude'] as num).toDouble()
+          : null,
+      latitude: json['latitude'] != null
+          ? (json['latitude'] as num).toDouble()
+          : null,
     );
   }
 

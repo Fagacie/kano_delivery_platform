@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/providers/api_providers.dart';
 import '../domain/delivery_model.dart';
 
 final deliveryListProvider =
     AsyncNotifierProvider<DeliveryListNotifier, List<Delivery>>(() {
-  return DeliveryListNotifier();
-});
+      return DeliveryListNotifier();
+    });
 
 class DeliveryListNotifier extends AsyncNotifier<List<Delivery>> {
   @override
@@ -52,6 +53,7 @@ class DeliveryListNotifier extends AsyncNotifier<List<Delivery>> {
 
     return newDelivery;
   }
+
   Future<void> cancelDelivery(String id) async {
     final deliveryApi = ref.read(deliveryApiProvider);
     final data = await deliveryApi.cancelDelivery(id);

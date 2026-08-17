@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/address_provider.dart';
 
 class AddAddressScreen extends ConsumerStatefulWidget {
@@ -11,7 +12,7 @@ class AddAddressScreen extends ConsumerStatefulWidget {
 
 class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
   final _formKey = GlobalKey<FormState>();
-  
+
   final _labelController = TextEditingController();
   final _addressLineController = TextEditingController();
   final _cityController = TextEditingController();
@@ -33,8 +34,12 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    await ref.read(addressProvider.notifier).addAddress(
-          label: _labelController.text.trim().isEmpty ? null : _labelController.text.trim(),
+    await ref
+        .read(addressProvider.notifier)
+        .addAddress(
+          label: _labelController.text.trim().isEmpty
+              ? null
+              : _labelController.text.trim(),
           addressLine: _addressLineController.text.trim(),
           city: _cityController.text.trim(),
           stateField: _stateController.text.trim(),
@@ -59,9 +64,7 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
     final isLoading = ref.watch(addressProvider).isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add New Address'),
-      ),
+      appBar: AppBar(title: const Text('Add New Address')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -69,7 +72,9 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
           children: [
             TextFormField(
               controller: _labelController,
-              decoration: const InputDecoration(labelText: 'Label (e.g. Home, Work)'),
+              decoration: const InputDecoration(
+                labelText: 'Label (e.g. Home, Work)',
+              ),
               enabled: !isLoading,
             ),
             const SizedBox(height: 16),
@@ -86,7 +91,8 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                   child: TextFormField(
                     controller: _cityController,
                     decoration: const InputDecoration(labelText: 'City *'),
-                    validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Required' : null,
                     enabled: !isLoading,
                   ),
                 ),
@@ -95,7 +101,8 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                   child: TextFormField(
                     controller: _stateController,
                     decoration: const InputDecoration(labelText: 'State *'),
-                    validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                    validator: (v) =>
+                        v == null || v.isEmpty ? 'Required' : null,
                     enabled: !isLoading,
                   ),
                 ),
@@ -108,7 +115,10 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                   child: TextFormField(
                     controller: _latController,
                     decoration: const InputDecoration(labelText: 'Latitude *'),
-                    keyboardType: TextInputType.numberWithOptions(decimal: true, signed: true),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Required';
                       if (double.tryParse(v) == null) return 'Invalid number';
@@ -122,7 +132,10 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                   child: TextFormField(
                     controller: _lngController,
                     decoration: const InputDecoration(labelText: 'Longitude *'),
-                    keyboardType: TextInputType.numberWithOptions(decimal: true, signed: true),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Required';
                       if (double.tryParse(v) == null) return 'Invalid number';
