@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/api_providers.dart';
+import '../domain/delivery_model.dart';
+
+class DeliveryDetailScreen extends ConsumerStatefulWidget {
+  final String deliveryId;
+
+  const DeliveryDetailScreen({super.key, required this.deliveryId});
+
+  @override
+  ConsumerState<DeliveryDetailScreen> createState() =>
+      _DeliveryDetailScreenState();
+}
+
+class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
+  late Future<Delivery> _deliveryFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _deliveryFuture = _fetchDelivery();
+  }
+
+  Future<Delivery> _fetchDelivery() async {
+    final deliveryApi = ref.read(deliveryApiProvider);
+    final data = await deliveryApi.getDelivery(widget.deliveryId);
+    return Delivery.fromJson(data);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Delivery Details'),
+      ),
+      body: FutureBuilder<Delivery>(
+        future: _deliveryFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          final delivery = snapshot.data!;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Status Header
+                Center(
+                  child: Column(
+                    children: [
+                      _statusIcon(delivery.status),
+                      const SizedBox(height: 8),
+                      Text(
+                        delivery.displayStatus,
+                        style: const TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                      if (delivery.priority == 'EXPRESS')
+                        Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text('EXPRESS DELIVERY',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange.shade800)),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Quotation
+                if (delivery.quotedAmount != null)
+                  Card(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Quoted Price',
+                              style: TextStyle(fontSize: 16)),
+                          Text(
+                            '${delivery.currency} ${delivery.quotedAmount!.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                                fontSize: 22, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+
+                // Addresses
+                _SectionTitle(title: 'Pickup'),
+                _AddressCard(
+                  icon: Icons.location_on,
+                  iconColor: Colors.green,
+                  address: delivery.pickupAddress,
+                ),
+                const SizedBox(height: 12),
+                _SectionTitle(title: 'Destination'),
+                _AddressCard(
+                  icon: Icons.flag,
+                  iconColor: Colors.red,
+                  address: delivery.destinationAddress,
+                ),
+                const SizedBox(height: 16),
+
+                // Package Info
+                _SectionTitle(title: 'Package Details'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _InfoRow(
+                            label: 'Description',
+                            value: delivery.packageDescription),
+                        if (delivery.packageCategory != null)
+                          _InfoRow(
+                              label: 'Category',
+                              value: delivery.packageCategory!),
+                        _InfoRow(label: 'Size', value: delivery.packageSize),
+                        if (delivery.packageWeightKg != null)
+                          _InfoRow(
+                              label: 'Weight',
+                              value:
+                                  '${delivery.packageWeightKg!.toStringAsFixed(1)} kg'),
+                        if (delivery.packageValue != null)
+                          _InfoRow(
+                              label: 'Declared Value',
+                              value:
+                                  '₦${delivery.packageValue!.toStringAsFixed(2)}'),
+                        _InfoRow(
+                            label: 'Fragile',
+                            value: delivery.fragile ? 'Yes' : 'No'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Timeline
+                _SectionTitle(title: 'Timeline'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        _TimelineRow(
+                            label: 'Requested',
+                            time: delivery.requestedAt),
+                        if (delivery.confirmedAt != null)
+                          _TimelineRow(
+                              label: 'Confirmed',
+                              time: delivery.confirmedAt!),
+                        if (delivery.pickedUpAt != null)
+                          _TimelineRow(
+                              label: 'Picked Up',
+                              time: delivery.pickedUpAt!),
+                        if (delivery.deliveredAt != null)
+                          _TimelineRow(
+                              label: 'Delivered',
+                              time: delivery.deliveredAt!),
+                        if (delivery.cancelledAt != null)
+                          _TimelineRow(
+                              label: 'Cancelled',
+                              time: delivery.cancelledAt!),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _statusIcon(String status) {
+    IconData iconData;
+    Color color;
+    switch (status) {
+      case 'DELIVERED':
+        iconData = Icons.check_circle;
+        color = Colors.green;
+        break;
+      case 'CANCELLED':
+      case 'FAILED':
+        iconData = Icons.cancel;
+        color = Colors.red;
+        break;
+      case 'IN_TRANSIT':
+      case 'PICKED_UP':
+        iconData = Icons.local_shipping;
+        color = Colors.blue;
+        break;
+      default:
+        iconData = Icons.hourglass_top;
+        color = Colors.orange;
+    }
+    return Icon(iconData, size: 64, color: color);
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+  const _SectionTitle({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(title,
+          style: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold)),
+    );
+  }
+}
+
+class _AddressCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final DeliveryAddress? address;
+
+  const _AddressCard({
+    required this.icon,
+    required this.iconColor,
+    this.address,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon, color: iconColor),
+        title: Text(address?.addressLine ?? 'Unknown'),
+        subtitle: Text(address?.shortDisplay ?? ''),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: Colors.grey.shade600)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineRow extends StatelessWidget {
+  final String label;
+  final DateTime time;
+  const _TimelineRow({required this.label, required this.time});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(
+            '${time.day}/${time.month}/${time.year} ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}

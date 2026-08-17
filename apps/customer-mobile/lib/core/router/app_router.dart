@@ -13,6 +13,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/deliveries/presentation/deliveries_screen.dart';
 import '../../features/deliveries/presentation/create_delivery_screen.dart';
+import '../../features/deliveries/presentation/delivery_detail_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/addresses/presentation/address_book_screen.dart';
 
@@ -79,6 +80,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/create-delivery',
         builder: (context, state) => const CreateDeliveryScreen(),
+      ),
+      GoRoute(
+        path: '/delivery/:id',
+        builder: (context, state) => DeliveryDetailScreen(
+          deliveryId: state.pathParameters['id']!,
+        ),
       ),
       GoRoute(
         path: '/addresses',

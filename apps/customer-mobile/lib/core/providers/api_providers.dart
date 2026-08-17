@@ -17,3 +17,7 @@ final userApiProvider = Provider<UserApi>((ref) {
 final addressApiProvider = Provider<AddressApi>((ref) {
   return ref.watch(apiClientProvider).addresses;
 });
+
+final deliveryApiProvider = Provider<DeliveryApi>((ref) {
+  return ref.watch(apiClientProvider).deliveries;
+});
