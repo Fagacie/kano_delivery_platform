@@ -114,6 +114,13 @@ class Delivery {
 
   bool get isActive =>
       status != 'DELIVERED' && status != 'CANCELLED' && status != 'FAILED';
+
+  bool get isCancellable => [
+        'DRAFT',
+        'QUOTED',
+        'SEARCHING_RIDER',
+        'RIDER_ASSIGNED',
+      ].contains(status);
 }
 
 class DeliveryAddress {

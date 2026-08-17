@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards } from '@nestjs/common';
 import { DeliveriesService } from './deliveries.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -36,6 +36,17 @@ export class DeliveriesController {
     @CurrentUser('id') customerId: string,
   ) {
     const delivery = await this.deliveriesService.findOneForCustomer(id, customerId);
+    return {
+      success: true,
+      data: delivery,
+    };
+  }
+  @Patch(':id/cancel')
+  async cancel(
+    @Param('id') id: string,
+    @CurrentUser('id') customerId: string,
+  ) {
+    const delivery = await this.deliveriesService.cancel(id, customerId);
     return {
       success: true,
       data: delivery,

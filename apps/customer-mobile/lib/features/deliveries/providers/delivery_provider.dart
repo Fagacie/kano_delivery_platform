@@ -52,4 +52,19 @@ class DeliveryListNotifier extends AsyncNotifier<List<Delivery>> {
 
     return newDelivery;
   }
+  Future<void> cancelDelivery(String id) async {
+    final deliveryApi = ref.read(deliveryApiProvider);
+    final data = await deliveryApi.cancelDelivery(id);
+    final cancelledDelivery = Delivery.fromJson(data);
+
+    // Update in list
+    final currentList = state.value ?? [];
+    final updatedList = currentList.map((d) {
+      if (d.id == id) {
+        return cancelledDelivery;
+      }
+      return d;
+    }).toList();
+    state = AsyncValue.data(updatedList);
+  }
 }

@@ -12,7 +12,7 @@ class AppTheme {
         surface: Colors.white,
       ),
       useMaterial3: true,
-      textTheme: GoogleFonts.interTextTheme(),
+      // textTheme: GoogleFonts.interTextTheme(),
       appBarTheme: const AppBarTheme(
         centerTitle: true,
         elevation: 0,

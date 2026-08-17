@@ -39,4 +39,8 @@ class DeliveryApi {
     final response = await _dio.get('/deliveries/$id');
     return response.data['data'];
   }
+  Future<Map<String, dynamic>> cancelDelivery(String id) async {
+    final response = await _dio.patch('/deliveries/$id/cancel');
+    return response.data['data'];
+  }
 }

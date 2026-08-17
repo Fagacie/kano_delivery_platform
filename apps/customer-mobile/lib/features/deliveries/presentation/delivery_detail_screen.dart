@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/api_providers.dart';
 import '../domain/delivery_model.dart';
+import '../providers/delivery_provider.dart';
 
 class DeliveryDetailScreen extends ConsumerStatefulWidget {
   final String deliveryId;
@@ -15,6 +16,7 @@ class DeliveryDetailScreen extends ConsumerStatefulWidget {
 
 class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
   late Future<Delivery> _deliveryFuture;
+  bool _isCancelling = false;
 
   @override
   void initState() {
@@ -26,6 +28,50 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
     final deliveryApi = ref.read(deliveryApiProvider);
     final data = await deliveryApi.getDelivery(widget.deliveryId);
     return Delivery.fromJson(data);
+  }
+
+  Future<void> _cancelDelivery() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel Delivery'),
+        content: const Text('Are you sure you want to cancel this delivery request?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('No'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Yes, Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() => _isCancelling = true);
+    try {
+      await ref.read(deliveryListProvider.notifier).cancelDelivery(widget.deliveryId);
+      if (mounted) {
+        setState(() {
+          _deliveryFuture = _fetchDelivery();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Delivery cancelled successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to cancel: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCancelling = false);
+    }
   }
 
   @override
@@ -181,6 +227,28 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 24),
+
+                // Cancel Button
+                if (delivery.isCancellable)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: _isCancelling ? null : _cancelDelivery,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side: const BorderSide(color: Colors.red),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: _isCancelling
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red),
+                            )
+                          : const Text('Cancel Delivery'),
+                    ),
+                  ),
               ],
             ),
           );

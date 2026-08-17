@@ -197,4 +197,27 @@ export class DeliveriesService {
 
     return deliveries[0];
   }
+  /**
+   * Cancel a delivery.
+   * Only allowed if the delivery belongs to the customer and is in a cancellable state.
+   */
+  async cancel(deliveryId: string, customerId: string) {
+    const delivery = await this.findOneForCustomer(deliveryId, customerId);
+
+    const cancellableStates = ['DRAFT', 'QUOTED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED'];
+    if (!cancellableStates.includes(delivery.status)) {
+      throw new ForbiddenException(`Cannot cancel delivery in state: ${delivery.status}`);
+    }
+
+    await this.prisma.$executeRaw`
+      UPDATE deliveries 
+      SET 
+        "status" = 'CANCELLED',
+        "cancelledAt" = NOW(),
+        "updatedAt" = NOW()
+      WHERE id = ${deliveryId}::uuid AND "customerId" = ${customerId}::uuid
+    `;
+
+    return this.findOneForCustomer(deliveryId, customerId);
+  }
 }
