@@ -15,6 +15,7 @@ import '../../features/deliveries/presentation/create_delivery_screen.dart';
 import '../../features/deliveries/presentation/delivery_detail_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/addresses/presentation/address_book_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -89,6 +90,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/addresses',
         builder: (context, state) => const AddressBookScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
       // Auth routes
       GoRoute(

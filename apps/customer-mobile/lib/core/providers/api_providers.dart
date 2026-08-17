@@ -21,3 +21,7 @@ final addressApiProvider = Provider<AddressApi>((ref) {
 final deliveryApiProvider = Provider<DeliveryApi>((ref) {
   return ref.watch(apiClientProvider).deliveries;
 });
+
+final notificationApiProvider = Provider<NotificationApi>((ref) {
+  return ref.watch(apiClientProvider).notifications;
+});

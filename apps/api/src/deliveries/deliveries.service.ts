@@ -2,12 +2,15 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { QuotationService } from './quotation.service';
 import { CreateDeliveryDto } from './dto/delivery.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../../generated/prisma/client';
 
 @Injectable()
 export class DeliveriesService {
   constructor(
     private prisma: PrismaService,
     private quotationService: QuotationService,
+    private notificationsService: NotificationsService,
   ) {}
 
   /**
@@ -126,7 +129,19 @@ export class DeliveriesService {
     `;
 
     // Return the complete delivery with location snapshots
-    return this.findOneForCustomer(delivery.id, customerId);
+    const result = await this.findOneForCustomer(delivery.id, customerId);
+
+    // 6. Dispatch Notification
+    await this.notificationsService.create({
+      userId: customerId,
+      type: NotificationType.DELIVERY_CREATED,
+      title: 'Delivery Requested',
+      body: `Your delivery request for ${dto.packageDescription} has been created.`,
+      deliveryId: delivery.id,
+      metadata: { priority, fragile },
+    });
+
+    return result;
   }
 
   /**
@@ -217,6 +232,15 @@ export class DeliveriesService {
         "updatedAt" = NOW()
       WHERE id = ${deliveryId}::uuid AND "customerId" = ${customerId}::uuid
     `;
+
+    // Dispatch Notification
+    await this.notificationsService.create({
+      userId: customerId,
+      type: NotificationType.DELIVERY_CANCELLED,
+      title: 'Delivery Cancelled',
+      body: `Your delivery has been cancelled.`,
+      deliveryId: deliveryId,
+    });
 
     return this.findOneForCustomer(deliveryId, customerId);
   }

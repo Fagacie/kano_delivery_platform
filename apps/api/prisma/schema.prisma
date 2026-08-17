@@ -101,8 +101,9 @@ model User {
 
   refreshTokens RefreshToken[]
 
-  addresses  Address[]
-  deliveries Delivery[] @relation("CustomerDeliveries")
+  addresses     Address[]
+  deliveries    Delivery[]     @relation("CustomerDeliveries")
+  notifications Notification[]
 
   @@index([role])
   @@index([status])
@@ -285,6 +286,7 @@ model Delivery {
 
   deliveryLocations    DeliveryLocation[]
   riderLocationUpdates RiderLocationUpdate[]
+  notifications        Notification[]
 
   @@index([customerId])
   @@index([merchantId])
@@ -309,4 +311,38 @@ model RefreshToken {
   @@index([userId])
   @@index([tokenHash])
   @@map("refresh_tokens")
+}
+
+enum NotificationType {
+  DELIVERY_CREATED
+  DELIVERY_QUOTED
+  RIDER_ASSIGNED
+  RIDER_ARRIVING
+  PACKAGE_PICKED_UP
+  DELIVERY_COMPLETED
+  DELIVERY_CANCELLED
+  PAYMENT_SUCCESSFUL
+  PAYMENT_FAILED
+  SYSTEM
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  type       NotificationType
+  title      String
+  body       String
+  isRead     Boolean          @default(false)
+  deliveryId String?          @db.Uuid
+  metadata   Json?            @db.JsonB
+
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delivery   Delivery?        @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
 }

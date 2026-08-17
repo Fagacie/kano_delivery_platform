@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/delivery_provider.dart';
+import '../../notifications/providers/notification_provider.dart';
 
 class DeliveriesScreen extends ConsumerWidget {
   const DeliveriesScreen({super.key});
@@ -12,7 +13,24 @@ class DeliveriesScreen extends ConsumerWidget {
     final deliveryState = ref.watch(deliveryListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Deliveries')),
+      appBar: AppBar(
+        title: const Text('My Deliveries'),
+        actions: [
+          Consumer(
+            builder: (context, ref, child) {
+              final unreadCount = ref.watch(unreadNotificationCountProvider);
+              return IconButton(
+                icon: Badge(
+                  isLabelVisible: unreadCount > 0,
+                  label: Text(unreadCount.toString()),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                onPressed: () => context.push('/notifications'),
+              );
+            },
+          ),
+        ],
+      ),
       body: deliveryState.when(
         data: (deliveries) {
           if (deliveries.isEmpty) {
