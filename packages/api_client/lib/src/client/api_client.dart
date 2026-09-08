@@ -8,6 +8,7 @@ import '../api/address_api.dart';
 import '../api/delivery_api.dart';
 import '../api/notification_api.dart';
 import '../api/payment_api.dart';
+import '../api/rider_api.dart';
 
 class ApiClient {
   late final Dio dio;
@@ -18,6 +19,7 @@ class ApiClient {
   late final DeliveryApi deliveries;
   late final NotificationApi notifications;
   late final PaymentApi payments;
+  late final RiderApi riders;
 
   ApiClient({TokenStorage? storage}) {
     tokenStorage = storage ?? TokenStorage();
@@ -47,6 +49,7 @@ class ApiClient {
     deliveries = DeliveryApi(dio: dio);
     notifications = NotificationApi(dio: dio);
     payments = PaymentApi(dio: dio);
+    riders = RiderApi(dio: dio);
   }
 
   /// Health check endpoint to verify backend connectivity

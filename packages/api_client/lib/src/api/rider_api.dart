@@ -1,0 +1,45 @@
+import 'package:dio/dio.dart';
+
+class RiderApi {
+  final Dio dio;
+
+  RiderApi({required this.dio});
+
+  Future<Map<String, dynamic>> getMyProfile() async {
+    final response = await dio.get('/riders/me');
+    return response.data['data'];
+  }
+
+  Future<Map<String, dynamic>> getAvailability() async {
+    final response = await dio.get('/riders/me/availability');
+    return response.data['data'];
+  }
+
+  Future<Map<String, dynamic>> updateAvailability(String status) async {
+    final response = await dio.patch(
+      '/riders/me/availability',
+      data: {'status': status},
+    );
+    return response.data['data'];
+  }
+
+  Future<List<dynamic>> getOffers() async {
+    final response = await dio.get('/riders/me/offers');
+    return response.data['data'];
+  }
+
+  Future<Map<String, dynamic>> getOffer(String id) async {
+    final response = await dio.get('/riders/me/offers/$id');
+    return response.data['data'];
+  }
+
+  Future<Map<String, dynamic>> acceptOffer(String id) async {
+    final response = await dio.post('/riders/me/offers/$id/accept');
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> rejectOffer(String id) async {
+    final response = await dio.post('/riders/me/offers/$id/reject');
+    return response.data;
+  }
+}

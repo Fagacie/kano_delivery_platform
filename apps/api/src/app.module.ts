@@ -8,6 +8,8 @@ import { AddressesModule } from './addresses/addresses.module';
 import { DeliveriesModule } from './deliveries/deliveries.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentsModule } from './payments/payments.module';
+import { RidersModule } from './riders/riders.module';
+import { DeliveryMatchingModule } from './delivery-matching/delivery-matching.module';
 
 @Module({
   imports: [
@@ -18,10 +20,10 @@ import { PaymentsModule } from './payments/payments.module';
     DeliveriesModule,
     NotificationsModule,
     PaymentsModule,
+    RidersModule,
+    DeliveryMatchingModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-  ],
+  providers: [AppService],
 })
 export class AppModule {}

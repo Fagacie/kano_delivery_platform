@@ -5,12 +5,15 @@ import { CreateDeliveryDto } from './dto/delivery.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../../generated/prisma/client';
 
+import { DeliveryMatchingService } from '../delivery-matching/delivery-matching.service';
+
 @Injectable()
 export class DeliveriesService {
   constructor(
     private prisma: PrismaService,
     private quotationService: QuotationService,
     private notificationsService: NotificationsService,
+    private deliveryMatchingService: DeliveryMatchingService,
   ) {}
 
   /**
@@ -198,10 +201,21 @@ export class DeliveriesService {
           'state', da."state",
           'longitude', ST_X(da.location::geometry),
           'latitude', ST_Y(da.location::geometry)
-        ) as "destinationAddress"
+        ) as "destinationAddress",
+        CASE WHEN r.id IS NOT NULL THEN
+          json_build_object(
+            'id', r.id,
+            'firstName', ru."firstName",
+            'lastName', ru."lastName",
+            'vehicleType', r."vehicleType",
+            'rating', r.rating
+          )
+        ELSE NULL END as "rider"
       FROM deliveries d
       LEFT JOIN addresses pa ON d."pickupAddressId" = pa.id
       LEFT JOIN addresses da ON d."destinationAddressId" = da.id
+      LEFT JOIN rider_profiles r ON d."riderId" = r.id
+      LEFT JOIN users ru ON r."userId" = ru.id
       WHERE d.id = ${deliveryId}::uuid AND d."customerId" = ${customerId}::uuid
       LIMIT 1
     `;
@@ -320,5 +334,8 @@ export class DeliveriesService {
     // Determine customer ownership inside transitionDeliveryStatus if needed,
     // but here we trust the backend call.
     await this.transitionDeliveryStatus(deliveryId, null, 'CONFIRMED');
+    
+    // Immediately start searching for a rider
+    await this.deliveryMatchingService.initiateRiderSearch(deliveryId);
   }
 }

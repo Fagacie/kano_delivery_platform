@@ -58,6 +58,14 @@ enum DeliveryStatus {
   FAILED
 }
 
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
 enum DeliveryPriority {
   STANDARD
   EXPRESS
@@ -138,6 +146,7 @@ model RiderProfile {
   vehicle         Vehicle?
   deliveries      Delivery[]            @relation("RiderDeliveries")
   locationUpdates RiderLocationUpdate[]
+  offers          DeliveryOffer[]
 
   @@index([status])
   @@map("rider_profiles")
@@ -288,6 +297,7 @@ model Delivery {
   deliveryLocations    DeliveryLocation[]
   riderLocationUpdates RiderLocationUpdate[]
   notifications        Notification[]
+  offers               DeliveryOffer[]
   payment              Payment?
 
   @@index([customerId])
@@ -296,6 +306,28 @@ model Delivery {
   @@index([status])
   @@index([createdAt])
   @@map("deliveries")
+}
+
+model DeliveryOffer {
+  id         String      @id @default(uuid()) @db.Uuid
+  deliveryId String      @db.Uuid
+  riderId    String      @db.Uuid
+  status     OfferStatus @default(PENDING)
+
+  offeredAt   DateTime  @default(now())
+  respondedAt DateTime?
+  expiresAt   DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  delivery Delivery     @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  rider    RiderProfile @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId, riderId])
+  @@index([status])
+  @@index([riderId, status])
+  @@map("delivery_offers")
 }
 
 model RefreshToken {

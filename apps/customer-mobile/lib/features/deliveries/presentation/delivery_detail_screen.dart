@@ -312,6 +312,55 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                       ),
                     ),
                   ),
+                if (delivery.rider != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Card(
+                      color: Colors.blue.shade50,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: Colors.blue.shade200),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: Colors.blue.shade200,
+                              child: const Icon(Icons.person, color: Colors.white),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${delivery.rider!['firstName']} ${delivery.rider!['lastName']}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  ),
+                                  Text(
+                                    'Vehicle: ${delivery.rider!['vehicleType']}',
+                                    style: TextStyle(color: Colors.grey.shade700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (delivery.rider!['rating'] != null)
+                              Row(
+                                children: [
+                                  const Icon(Icons.star, color: Colors.orange, size: 20),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    double.tryParse(delivery.rider!['rating'].toString())?.toStringAsFixed(1) ?? '',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
 
                 // Addresses

@@ -21,10 +21,13 @@ class Delivery {
   final DateTime updatedAt;
   final DeliveryAddress? pickupAddress;
   final DeliveryAddress? destinationAddress;
+  final Map<String, dynamic>? rider;
+  final String? riderId;
 
   Delivery({
     required this.id,
     required this.customerId,
+    this.riderId,
     required this.status,
     required this.priority,
     required this.packageDescription,
@@ -45,12 +48,14 @@ class Delivery {
     required this.updatedAt,
     this.pickupAddress,
     this.destinationAddress,
+    this.rider,
   });
 
   factory Delivery.fromJson(Map<String, dynamic> json) {
     return Delivery(
       id: json['id'] as String,
       customerId: json['customerId'] as String,
+      riderId: json['riderId'] as String?,
       status: json['status'] as String,
       priority: json['priority'] as String? ?? 'STANDARD',
       packageDescription: json['packageDescription'] as String,

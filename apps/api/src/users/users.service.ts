@@ -35,6 +35,11 @@ export class UsersService {
     return this.prisma.user.create({
       data: {
         ...data,
+        riderProfile: data.role === 'RIDER' ? {
+          create: {
+            vehicleType: 'MOTORCYCLE',
+          }
+        } : undefined,
       },
     });
   }

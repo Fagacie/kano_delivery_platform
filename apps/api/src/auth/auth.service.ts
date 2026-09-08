@@ -15,6 +15,9 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
+    if (!['CUSTOMER', 'RIDER'].includes(registerDto.role)) {
+      throw new BadRequestException('Invalid role for registration');
+    }
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(registerDto.password, salt);
 

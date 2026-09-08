@@ -1,0 +1,221 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+import { DeliveryMatchingService } from '../delivery-matching/delivery-matching.service';
+
+@Injectable()
+export class RidersService {
+  constructor(
+    private prisma: PrismaService,
+    private deliveryMatchingService: DeliveryMatchingService,
+  ) {}
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        riderProfile: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Rider not found');
+    }
+
+    if (!user.riderProfile) {
+      throw new NotFoundException('Rider profile missing');
+    }
+
+    // Exclude sensitive information like passwordHash
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { passwordHash, ...safeUser } = user;
+
+    return safeUser;
+  }
+
+  async updateAvailability(userId: string, status: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { riderProfile: true },
+    });
+
+    if (!user || !user.riderProfile) {
+      throw new NotFoundException('Rider profile missing');
+    }
+
+    const updatedProfile = await this.prisma.riderProfile.update({
+      where: { userId },
+      data: { status: status as any },
+    });
+
+    return updatedProfile;
+  }
+
+  async getOffers(userId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    return this.prisma.deliveryOffer.findMany({
+      where: { riderId: riderProfile.id, status: 'PENDING' },
+      include: {
+        delivery: {
+          include: {
+            pickupAddress: true,
+            destinationAddress: true,
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getOffer(userId: string, offerId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    const offer = await this.prisma.deliveryOffer.findFirst({
+      where: { id: offerId, riderId: riderProfile.id },
+      include: {
+        delivery: {
+          include: {
+            pickupAddress: true,
+            destinationAddress: true,
+          }
+        }
+      },
+    });
+
+    if (!offer) {
+      throw new NotFoundException('Offer not found');
+    }
+
+    return offer;
+  }
+
+  async acceptOffer(userId: string, offerId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    if (riderProfile.status !== 'ONLINE') {
+      throw new BadRequestException('You must be ONLINE to accept offers');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Lock the offer to prevent race conditions
+      const offers = await tx.$queryRaw<any[]>`
+        SELECT * FROM delivery_offers 
+        WHERE id = ${offerId}::uuid AND "riderId" = ${riderProfile.id}::uuid
+        FOR UPDATE
+      `;
+      if (!offers || offers.length === 0) {
+        throw new NotFoundException('Offer not found');
+      }
+      const offer = offers[0];
+
+      if (offer.status !== 'PENDING') {
+        throw new BadRequestException(`Offer is no longer available (Status: ${offer.status})`);
+      }
+
+      if (new Date(offer.expiresAt) < new Date()) {
+        throw new BadRequestException('Offer has expired');
+      }
+
+      // 2. Lock the delivery
+      const deliveries = await tx.$queryRaw<any[]>`
+        SELECT * FROM deliveries 
+        WHERE id = ${offer.deliveryId}::uuid
+        FOR UPDATE
+      `;
+      if (!deliveries || deliveries.length === 0) {
+        throw new NotFoundException('Delivery not found');
+      }
+      const delivery = deliveries[0];
+
+      if (delivery.status !== 'SEARCHING_RIDER') {
+        throw new BadRequestException('Delivery is no longer available');
+      }
+
+      // 3. Update Delivery
+      await tx.$executeRaw`
+        UPDATE deliveries 
+        SET "status" = 'RIDER_ASSIGNED'::"DeliveryStatus", 
+            "riderId" = ${riderProfile.id}::uuid, 
+            "updatedAt" = NOW() 
+        WHERE id = ${delivery.id}::uuid
+      `;
+
+      // 4. Update the current Offer
+      await tx.$executeRaw`
+        UPDATE delivery_offers
+        SET "status" = 'ACCEPTED'::"OfferStatus",
+            "respondedAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE id = ${offer.id}::uuid
+      `;
+
+      // 5. Cancel other pending offers for this delivery
+      await tx.$executeRaw`
+        UPDATE delivery_offers
+        SET "status" = 'CANCELLED'::"OfferStatus",
+            "updatedAt" = NOW()
+        WHERE "deliveryId" = ${delivery.id}::uuid AND id != ${offer.id}::uuid AND "status" = 'PENDING'::"OfferStatus"
+      `;
+
+      // 6. Create Notification for Customer
+      await tx.$executeRaw`
+        INSERT INTO notifications (
+          "id", "userId", "type", "title", "body", "deliveryId", "createdAt", "updatedAt"
+        ) VALUES (
+          gen_random_uuid(),
+          ${delivery.customerId}::uuid,
+          'RIDER_ASSIGNED'::"NotificationType",
+          'Rider Assigned',
+          'A rider has been assigned to your delivery.',
+          ${delivery.id}::uuid,
+          NOW(),
+          NOW()
+        )
+      `;
+
+      return { success: true, message: 'Offer accepted successfully' };
+    });
+  }
+
+  async rejectOffer(userId: string, offerId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    const offer = await this.prisma.deliveryOffer.findFirst({
+      where: { id: offerId, riderId: riderProfile.id },
+    });
+
+    if (!offer) {
+      throw new NotFoundException('Offer not found');
+    }
+
+    if (offer.status !== 'PENDING') {
+      throw new BadRequestException('Only pending offers can be rejected');
+    }
+
+    await this.prisma.deliveryOffer.update({
+      where: { id: offerId },
+      data: {
+        status: 'REJECTED',
+        respondedAt: new Date(),
+      }
+    });
+
+    // Trigger a rematch immediately
+    await this.deliveryMatchingService.matchNextRider(offer.deliveryId);
+    
+    return { success: true, message: 'Offer rejected' };
+  }
+}
