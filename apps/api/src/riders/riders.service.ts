@@ -2,12 +2,14 @@ import { Injectable, NotFoundException, BadRequestException, ForbiddenException 
 import { PrismaService } from '../prisma/prisma.service';
 
 import { DeliveryMatchingService } from '../delivery-matching/delivery-matching.service';
+import { RealtimeService } from '../realtime/realtime.service';
 
 @Injectable()
 export class RidersService {
   constructor(
     private prisma: PrismaService,
     private deliveryMatchingService: DeliveryMatchingService,
+    private realtimeService: RealtimeService,
   ) {}
 
   async getProfile(userId: string) {
@@ -184,6 +186,8 @@ export class RidersService {
         )
       `;
 
+      this.realtimeService.emitDeliveryEvent(delivery.id, 'RIDER_ASSIGNED', { deliveryId: delivery.id, status: 'RIDER_ASSIGNED', riderId: riderProfile.id });
+
       return { success: true, message: 'Offer accepted successfully' };
     });
   }
@@ -264,6 +268,14 @@ export class RidersService {
         NOW()
       )
     `;
+
+    this.realtimeService.emitLocationUpdate(delivery.id, {
+      deliveryId: delivery.id,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      accuracyM: accuracy,
+      recordedAt: new Date().toISOString(),
+    });
 
     return { success: true };
   }
@@ -362,6 +374,8 @@ export class RidersService {
         )
       `;
 
+      this.realtimeService.emitDeliveryEvent(delivery.id, 'RIDER_ARRIVING', { deliveryId: delivery.id, status: 'RIDER_ARRIVING_PICKUP' });
+
       return { success: true, status: 'RIDER_ARRIVING_PICKUP' };
     });
   }
@@ -398,6 +412,8 @@ export class RidersService {
           NOW()
         )
       `;
+
+      this.realtimeService.emitDeliveryEvent(delivery.id, 'DELIVERY_PICKED_UP', { deliveryId: delivery.id, status: 'PICKED_UP' });
 
       return { success: true, status: 'PICKED_UP' };
     });
@@ -436,6 +452,8 @@ export class RidersService {
         )
       `;
 
+      this.realtimeService.emitDeliveryEvent(delivery.id, 'DELIVERY_IN_TRANSIT', { deliveryId: delivery.id, status: 'IN_TRANSIT' });
+
       return { success: true, status: 'IN_TRANSIT' };
     });
   }
@@ -472,6 +490,8 @@ export class RidersService {
           NOW()
         )
       `;
+
+      this.realtimeService.emitDeliveryEvent(delivery.id, 'DELIVERY_DELIVERED', { deliveryId: delivery.id, status: 'DELIVERED' });
 
       // Trigger matching/business logic for next status, although it is terminal here
       return { success: true, status: 'DELIVERED' };

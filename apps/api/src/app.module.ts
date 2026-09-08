@@ -10,6 +10,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { PaymentsModule } from './payments/payments.module';
 import { RidersModule } from './riders/riders.module';
 import { DeliveryMatchingModule } from './delivery-matching/delivery-matching.module';
+import { RealtimeModule } from './realtime/realtime.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DeliveryMatchingModule } from './delivery-matching/delivery-matching.mo
     PaymentsModule,
     RidersModule,
     DeliveryMatchingModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

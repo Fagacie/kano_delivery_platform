@@ -9,6 +9,7 @@ import '../api/delivery_api.dart';
 import '../api/notification_api.dart';
 import '../api/payment_api.dart';
 import '../api/rider_api.dart';
+import '../realtime/realtime_client.dart';
 
 class ApiClient {
   late final Dio dio;
@@ -20,6 +21,7 @@ class ApiClient {
   late final NotificationApi notifications;
   late final PaymentApi payments;
   late final RiderApi riders;
+  late final RealtimeClient realtime;
 
   ApiClient({TokenStorage? storage}) {
     tokenStorage = storage ?? TokenStorage();
@@ -50,6 +52,9 @@ class ApiClient {
     notifications = NotificationApi(dio: dio);
     payments = PaymentApi(dio: dio);
     riders = RiderApi(dio: dio);
+    
+    // WebSockets run on the same base URL (e.g. http -> ws connection handled by socket.io)
+    realtime = RealtimeClient(baseUrl: ApiConfig.baseUrl);
   }
 
   /// Health check endpoint to verify backend connectivity

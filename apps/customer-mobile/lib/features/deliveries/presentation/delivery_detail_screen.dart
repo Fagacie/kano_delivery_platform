@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -23,11 +24,36 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
   late Future<Delivery> _deliveryFuture;
   bool _isCancelling = false;
   bool _isPaying = false;
+  StreamSubscription? _realtimeSub;
 
   @override
   void initState() {
     super.initState();
     _deliveryFuture = _fetchDelivery();
+    
+    final realtime = ref.read(apiClientProvider).realtime;
+    realtime.joinDelivery(widget.deliveryId);
+    
+    _realtimeSub = realtime.deliveryEventStream.listen((event) {
+      final payload = event['payload'];
+      if (payload != null && payload['deliveryId'] == widget.deliveryId) {
+        if (event['type'] != 'RIDER_LOCATION_UPDATED') {
+          // Status change event, refresh delivery
+          if (mounted) {
+            setState(() {
+              _deliveryFuture = _fetchDelivery();
+            });
+          }
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _realtimeSub?.cancel();
+    ref.read(apiClientProvider).realtime.leaveDelivery(widget.deliveryId);
+    super.dispose();
   }
 
   Future<Delivery> _fetchDelivery() async {

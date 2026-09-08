@@ -41,6 +41,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> _initialize() async {
     state = state.copyWith(isLoading: true);
     final hasTokens = await _tokenStorage.hasTokens();
+    if (hasTokens) {
+      final token = await _tokenStorage.getAccessToken();
+      if (token != null) _apiClient.realtime.connect(token);
+    }
     state = state.copyWith(
       status: hasTokens ? AuthStatus.authenticated : AuthStatus.unauthenticated,
       isLoading: false,
@@ -62,6 +66,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: accessToken,
           refreshToken: refreshToken,
         );
+        _apiClient.realtime.connect(accessToken);
         state = state.copyWith(
           status: AuthStatus.authenticated,
           isLoading: false,
@@ -100,6 +105,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: accessToken,
           refreshToken: refreshToken,
         );
+        _apiClient.realtime.connect(accessToken);
         state = state.copyWith(
           status: AuthStatus.authenticated,
           isLoading: false,
@@ -126,6 +132,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       // Ignore API errors on logout
     } finally {
       await _tokenStorage.clearTokens();
+      _apiClient.realtime.disconnect();
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
         isLoading: false,

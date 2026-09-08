@@ -6,6 +6,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../../generated/prisma/client';
 
 import { DeliveryMatchingService } from '../delivery-matching/delivery-matching.service';
+import { RealtimeService } from '../realtime/realtime.service';
 
 @Injectable()
 export class DeliveriesService {
@@ -14,6 +15,7 @@ export class DeliveriesService {
     private quotationService: QuotationService,
     private notificationsService: NotificationsService,
     private deliveryMatchingService: DeliveryMatchingService,
+    private realtimeService: RealtimeService,
   ) {}
 
   /**
@@ -264,12 +266,14 @@ export class DeliveriesService {
 
     if (newStatus === 'CONFIRMED') {
       await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "confirmedAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+      this.realtimeService.emitDeliveryEvent(deliveryId, 'DELIVERY_CONFIRMED', { deliveryId, status: newStatus });
     } else if (newStatus === 'PICKED_UP') {
       await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "pickedUpAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
     } else if (newStatus === 'DELIVERED') {
       await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "deliveredAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
     } else if (newStatus === 'CANCELLED') {
       await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "cancelledAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+      this.realtimeService.emitDeliveryEvent(deliveryId, 'DELIVERY_CANCELLED', { deliveryId, status: newStatus });
       if (customerId) {
         await this.notificationsService.create({
           userId: customerId,

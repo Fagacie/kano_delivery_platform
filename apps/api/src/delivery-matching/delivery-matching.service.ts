@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType, OfferStatus, DeliveryStatus, RiderStatus } from '../../generated/prisma/client';
+import { RealtimeService } from '../realtime/realtime.service';
 
 @Injectable()
 export class DeliveryMatchingService {
@@ -10,6 +11,7 @@ export class DeliveryMatchingService {
   constructor(
     private prisma: PrismaService,
     private notificationsService: NotificationsService,
+    private realtimeService: RealtimeService,
   ) {}
 
   /**
@@ -22,6 +24,9 @@ export class DeliveryMatchingService {
     });
 
     this.logger.log(`Initiating rider search for delivery: ${deliveryId}`);
+    
+    this.realtimeService.emitDeliveryEvent(deliveryId, 'RIDER_SEARCH_STARTED', { deliveryId, status: 'SEARCHING_RIDER' });
+    
     return this.matchNextRider(deliveryId);
   }
 

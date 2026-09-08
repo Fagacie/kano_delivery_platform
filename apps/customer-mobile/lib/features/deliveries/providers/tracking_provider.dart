@@ -16,30 +16,27 @@ final trackingProvider =
 
 class TrackingNotifier
     extends AutoDisposeFamilyAsyncNotifier<RiderLocation?, String> {
-  Timer? _timer;
 
   @override
   FutureOr<RiderLocation?> build(String arg) async {
-    // Start polling when built
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      _pollLocation();
+    final apiClient = ref.read(apiClientProvider);
+    
+    final sub = apiClient.realtime.deliveryEventStream.listen((event) {
+      if (event['type'] == 'RIDER_LOCATION_UPDATED') {
+        final payload = event['payload'];
+        if (payload['deliveryId'] == arg) {
+          state = AsyncValue.data(RiderLocation.fromJson(payload));
+        }
+      }
     });
 
     ref.onDispose(() {
-      _timer?.cancel();
+      sub.cancel();
     });
 
     return _fetchTracking();
   }
 
-  Future<void> _pollLocation() async {
-    try {
-      final location = await _fetchTracking();
-      state = AsyncValue.data(location);
-    } catch (e) {
-      // Don't override state with error on silent polling failure
-    }
-  }
 
   Future<RiderLocation?> _fetchTracking() async {
     final api = ref.read(deliveryApiProvider);

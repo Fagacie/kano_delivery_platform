@@ -8,3 +8,4 @@ export 'src/api/delivery_api.dart';
 export 'src/api/notification_api.dart';
 export 'src/api/payment_api.dart';
 export 'src/api/rider_api.dart';
+export 'src/realtime/realtime_client.dart';
