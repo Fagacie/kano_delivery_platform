@@ -6,6 +6,8 @@ import '../../../core/providers/api_providers.dart';
 import '../domain/delivery_model.dart';
 import '../providers/delivery_provider.dart';
 import '../providers/tracking_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../payments/data/payment_provider.dart';
 
 class DeliveryDetailScreen extends ConsumerStatefulWidget {
   final String deliveryId;
@@ -20,6 +22,7 @@ class DeliveryDetailScreen extends ConsumerStatefulWidget {
 class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
   late Future<Delivery> _deliveryFuture;
   bool _isCancelling = false;
+  bool _isPaying = false;
 
   @override
   void initState() {
@@ -80,6 +83,73 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
       }
     } finally {
       if (mounted) setState(() => _isCancelling = false);
+    }
+  }
+
+  Future<void> _payForDelivery() async {
+    setState(() => _isPaying = true);
+    try {
+      final result = await ref
+          .read(paymentProvider.notifier)
+          .initializePayment(widget.deliveryId);
+      final authUrl = result['authorizationUrl'];
+      final paymentId = result['paymentId'];
+
+      if (authUrl != null) {
+        final uri = Uri.parse(authUrl);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          
+          if (mounted) {
+            final verify = await showDialog<bool>(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => AlertDialog(
+                title: const Text('Complete Payment'),
+                content: const Text(
+                  'Please complete the payment in your browser. Once done, click "Verify Payment" below.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('Cancel / Try Later'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                    child: const Text('Verify Payment'),
+                  ),
+                ],
+              ),
+            );
+
+            if (verify == true) {
+              await ref.read(paymentProvider.notifier).verifyPayment(paymentId);
+              setState(() {
+                _deliveryFuture = _fetchDelivery();
+              });
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Payment verified successfully!')),
+                );
+              }
+            }
+          }
+        } else {
+          throw Exception('Could not launch payment URL');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Payment failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPaying = false);
     }
   }
 
@@ -163,6 +233,85 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                       ),
                     ),
                   ),
+                if (delivery.status == 'QUOTED' && delivery.quotedAmount != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isPaying ? null : _payForDelivery,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: _isPaying
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Pay Now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ),
+                if (delivery.status == 'CONFIRMED')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.purple.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.purple.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.purple.shade700),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Payment confirmed! Awaiting processing.',
+                              style: TextStyle(color: Colors.purple.shade900, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (delivery.status == 'SEARCHING_RIDER')
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.indigo.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              'Finding a rider for your delivery...',
+                              style: TextStyle(color: Colors.indigo.shade900, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
 
                 // Addresses
@@ -183,7 +332,11 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
 
                 // Map View
                 if (delivery.isActive || delivery.status == 'DELIVERED') ...[
-                  _SectionTitle(title: 'Live Tracking'),
+                  _SectionTitle(
+                    title: ['PICKED_UP', 'IN_TRANSIT', 'ARRIVING_DESTINATION'].contains(delivery.status) 
+                      ? 'Live Tracking' 
+                      : 'Route',
+                  ),
                   SizedBox(
                     height: 250,
                     child: ClipRRect(
@@ -316,8 +469,22 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
         break;
       case 'IN_TRANSIT':
       case 'PICKED_UP':
+      case 'ARRIVING_DESTINATION':
         iconData = Icons.local_shipping;
         color = Colors.blue;
+        break;
+      case 'CONFIRMED':
+        iconData = Icons.verified;
+        color = Colors.purple;
+        break;
+      case 'SEARCHING_RIDER':
+        iconData = Icons.person_search;
+        color = Colors.indigo;
+        break;
+      case 'RIDER_ASSIGNED':
+      case 'RIDER_ARRIVING_PICKUP':
+        iconData = Icons.motorcycle;
+        color = Colors.indigo;
         break;
       default:
         iconData = Icons.hourglass_top;

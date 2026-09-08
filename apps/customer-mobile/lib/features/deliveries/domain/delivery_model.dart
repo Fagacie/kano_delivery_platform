@@ -103,21 +103,21 @@ class Delivery {
       case 'DRAFT':
         return 'Draft';
       case 'QUOTED':
-        return 'Quoted';
+        return 'Quotation Ready';
       case 'CONFIRMED':
-        return 'Confirmed';
+        return 'Payment Confirmed';
       case 'SEARCHING_RIDER':
-        return 'Searching Rider';
+        return 'Finding a Rider';
       case 'RIDER_ASSIGNED':
         return 'Rider Assigned';
       case 'RIDER_ARRIVING_PICKUP':
         return 'Rider Arriving';
       case 'PICKED_UP':
-        return 'Picked Up';
+        return 'Package Picked Up';
       case 'IN_TRANSIT':
         return 'In Transit';
       case 'ARRIVING_DESTINATION':
-        return 'Arriving';
+        return 'Arriving at Destination';
       case 'DELIVERED':
         return 'Delivered';
       case 'CANCELLED':
@@ -133,7 +133,8 @@ class Delivery {
       status != 'DELIVERED' && status != 'CANCELLED' && status != 'FAILED';
 
   bool get isCancellable =>
-      ['DRAFT', 'QUOTED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED'].contains(status);
+      ['DRAFT', 'QUOTED', 'CONFIRMED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED']
+          .contains(status);
 }
 
 class DeliveryAddress {

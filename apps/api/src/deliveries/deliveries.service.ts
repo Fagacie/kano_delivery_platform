@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuotationService } from './quotation.service';
 import { CreateDeliveryDto } from './dto/delivery.dto';
@@ -213,37 +213,76 @@ export class DeliveriesService {
     return deliveries[0];
   }
   /**
+   * Centralized method to transition delivery status.
+   */
+  async transitionDeliveryStatus(deliveryId: string, customerId: string | null, newStatus: string) {
+    const deliveries = await this.prisma.$queryRaw<any[]>`SELECT * FROM deliveries WHERE id = ${deliveryId}::uuid LIMIT 1`;
+    if (!deliveries || deliveries.length === 0) {
+      throw new NotFoundException('Delivery not found');
+    }
+    const delivery = deliveries[0];
+
+    if (customerId && delivery.customerId !== customerId) {
+      throw new ForbiddenException('You do not have access to this delivery');
+    }
+
+    const currentStatus = delivery.status;
+
+    // Define valid transitions
+    const validTransitions: Record<string, string[]> = {
+      'DRAFT': ['QUOTED', 'CANCELLED'],
+      'QUOTED': ['CONFIRMED', 'CANCELLED'],
+      'CONFIRMED': ['SEARCHING_RIDER', 'CANCELLED'],
+      'SEARCHING_RIDER': ['RIDER_ASSIGNED', 'CANCELLED'],
+      'RIDER_ASSIGNED': ['PICKED_UP', 'CANCELLED'],
+      'PICKED_UP': ['IN_TRANSIT'],
+      'IN_TRANSIT': ['ARRIVING_DESTINATION', 'DELIVERED'],
+      'ARRIVING_DESTINATION': ['DELIVERED'],
+      'DELIVERED': [],
+      'CANCELLED': [],
+      'FAILED': [],
+    };
+
+    const allowedNext = validTransitions[currentStatus] || [];
+    if (!allowedNext.includes(newStatus)) {
+      throw new BadRequestException(`Cannot transition delivery from ${currentStatus} to ${newStatus}`);
+    }
+
+    if (newStatus === 'CONFIRMED') {
+      await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "confirmedAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+    } else if (newStatus === 'PICKED_UP') {
+      await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "pickedUpAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+    } else if (newStatus === 'DELIVERED') {
+      await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "deliveredAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+    } else if (newStatus === 'CANCELLED') {
+      await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "cancelledAt" = NOW(), "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+      if (customerId) {
+        await this.notificationsService.create({
+          userId: customerId,
+          type: NotificationType.DELIVERY_CANCELLED,
+          title: 'Delivery Cancelled',
+          body: 'Your delivery has been cancelled.',
+          deliveryId: deliveryId,
+        });
+      }
+    } else {
+      await this.prisma.$executeRaw`UPDATE deliveries SET "status" = ${newStatus}::"DeliveryStatus", "updatedAt" = NOW() WHERE id = ${deliveryId}::uuid`;
+    }
+
+    if (customerId) {
+      return this.findOneForCustomer(deliveryId, customerId);
+    }
+    return delivery;
+  }
+
+  /**
    * Cancel a delivery.
    * Only allowed if the delivery belongs to the customer and is in a cancellable state.
    */
   async cancel(deliveryId: string, customerId: string) {
-    const delivery = await this.findOneForCustomer(deliveryId, customerId);
-
-    const cancellableStates = ['DRAFT', 'QUOTED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED'];
-    if (!cancellableStates.includes(delivery.status)) {
-      throw new ForbiddenException(`Cannot cancel delivery in state: ${delivery.status}`);
-    }
-
-    await this.prisma.$executeRaw`
-      UPDATE deliveries 
-      SET 
-        "status" = 'CANCELLED',
-        "cancelledAt" = NOW(),
-        "updatedAt" = NOW()
-      WHERE id = ${deliveryId}::uuid AND "customerId" = ${customerId}::uuid
-    `;
-
-    // Dispatch Notification
-    await this.notificationsService.create({
-      userId: customerId,
-      type: NotificationType.DELIVERY_CANCELLED,
-      title: 'Delivery Cancelled',
-      body: `Your delivery has been cancelled.`,
-      deliveryId: deliveryId,
-    });
-
-    return this.findOneForCustomer(deliveryId, customerId);
+    return this.transitionDeliveryStatus(deliveryId, customerId, 'CANCELLED');
   }
+
   /**
    * Get the latest tracking location for an active delivery.
    */
@@ -272,5 +311,14 @@ export class DeliveriesService {
     }
 
     return locations[0];
+  }
+
+  /**
+   * Mark a delivery as CONFIRMED upon successful payment.
+   */
+  async markAsConfirmed(deliveryId: string) {
+    // Determine customer ownership inside transitionDeliveryStatus if needed,
+    // but here we trust the backend call.
+    await this.transitionDeliveryStatus(deliveryId, null, 'CONFIRMED');
   }
 }

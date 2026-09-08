@@ -234,6 +234,16 @@ class _StatusChip extends StatelessWidget {
         bgColor = Colors.blue.shade100;
         textColor = Colors.blue.shade800;
         break;
+      case 'CONFIRMED':
+        bgColor = Colors.purple.shade100;
+        textColor = Colors.purple.shade800;
+        break;
+      case 'SEARCHING_RIDER':
+      case 'RIDER_ASSIGNED':
+      case 'RIDER_ARRIVING_PICKUP':
+        bgColor = Colors.indigo.shade100;
+        textColor = Colors.indigo.shade800;
+        break;
       default:
         bgColor = Colors.grey.shade200;
         textColor = Colors.grey.shade700;
