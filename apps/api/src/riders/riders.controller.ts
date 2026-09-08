@@ -1,5 +1,5 @@
 import { Controller, Get, Patch, Post, Body, Param, UseGuards } from '@nestjs/common';
-import { UpdateAvailabilityDto } from './dto/riders.dto';
+import { UpdateAvailabilityDto, UpdateLocationDto } from './dto/riders.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -71,5 +71,21 @@ export class RidersController {
     const result = await this.ridersService.rejectOffer(userId, id);
     // Ideally we would trigger a re-match here immediately
     return result;
+  }
+
+  @Post('me/location')
+  @Roles(UserRole.RIDER)
+  async updateLocation(
+    @CurrentUser('id') userId: string,
+    @Body() updateLocationDto: UpdateLocationDto,
+  ) {
+    return this.ridersService.updateLocation(userId, updateLocationDto);
+  }
+
+  @Get('me/deliveries/active')
+  @Roles(UserRole.RIDER)
+  async getActiveDelivery(@CurrentUser('id') userId: string) {
+    const data = await this.ridersService.getActiveDelivery(userId);
+    return { success: true, data };
   }
 }

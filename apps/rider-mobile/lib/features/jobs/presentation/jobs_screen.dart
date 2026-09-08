@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../home/providers/offers_provider.dart';
@@ -16,7 +17,7 @@ class JobsScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              ref.read(offersProvider.notifier).fetchOffers();
+              ref.read(offersProvider.notifier).refresh();
             },
           ),
         ],
@@ -30,7 +31,7 @@ class JobsScreen extends ConsumerWidget {
           }
           return RefreshIndicator(
             onRefresh: () async {
-              await ref.read(offersProvider.notifier).fetchOffers();
+              await ref.read(offersProvider.notifier).refresh();
             },
             child: ListView.builder(
               itemCount: offers.length,
@@ -63,7 +64,7 @@ class JobsScreen extends ConsumerWidget {
             children: [
               Text('Error loading offers: $err'),
               ElevatedButton(
-                onPressed: () => ref.read(offersProvider.notifier).fetchOffers(),
+                onPressed: () => ref.read(offersProvider.notifier).refresh(),
                 child: const Text('Retry'),
               ),
             ],

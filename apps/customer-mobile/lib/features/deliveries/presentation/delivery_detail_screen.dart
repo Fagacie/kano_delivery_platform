@@ -722,6 +722,32 @@ class _DeliveryMapState extends ConsumerState<_DeliveryMap> {
               ),
             ),
           ),
+        if (riderLocation != null && DateTime.now().difference(riderLocation.recordedAt) > const Duration(minutes: 2))
+          Positioned(
+            top: 8,
+            left: 8,
+            right: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade100,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.orange),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Rider location may be outdated. Last updated ${DateTime.now().difference(riderLocation.recordedAt).inMinutes}m ago.',
+                      style: TextStyle(color: Colors.orange.shade900, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

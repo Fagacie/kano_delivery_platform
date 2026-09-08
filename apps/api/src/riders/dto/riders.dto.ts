@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsUUID, IsNumber, IsOptional } from 'class-validator';
 import { RiderStatus } from '../../../generated/prisma/client';
 
 export enum AllowedAvailabilityStatus {
@@ -12,4 +12,19 @@ export class UpdateAvailabilityDto {
   })
   @IsNotEmpty()
   status: RiderStatus;
+}
+
+export class UpdateLocationDto {
+  @IsUUID()
+  deliveryId: string;
+
+  @IsNumber()
+  latitude: number;
+
+  @IsNumber()
+  longitude: number;
+
+  @IsNumber()
+  @IsOptional()
+  accuracyM?: number;
 }

@@ -42,4 +42,31 @@ class RiderApi {
     final response = await dio.post('/riders/me/offers/$id/reject');
     return response.data;
   }
+
+  Future<Map<String, dynamic>> updateLocation({
+    required String deliveryId,
+    required double latitude,
+    required double longitude,
+    double? accuracyM,
+  }) async {
+    final data = {
+      'deliveryId': deliveryId,
+      'latitude': latitude,
+      'longitude': longitude,
+    };
+    if (accuracyM != null) {
+      data['accuracyM'] = accuracyM;
+    }
+    
+    final response = await dio.post(
+      '/riders/me/location',
+      data: data,
+    );
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>?> getActiveDelivery() async {
+    final response = await dio.get('/riders/me/deliveries/active');
+    return response.data['data'];
+  }
 }

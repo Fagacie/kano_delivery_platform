@@ -1,44 +1,46 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:api_client/api_client.dart';
-import '../../../core/providers/api_client_provider.dart';
+import '../../../core/providers/api_providers.dart';
 
-final offersProvider = StateNotifierProvider<OffersNotifier, AsyncValue<List<dynamic>>>((ref) {
-  final apiClient = ref.watch(apiClientProvider);
-  return OffersNotifier(apiClient);
-});
-
-class OffersNotifier extends StateNotifier<AsyncValue<List<dynamic>>> {
-  final ApiClient apiClient;
-
-  OffersNotifier(this.apiClient) : super(const AsyncValue.loading()) {
-    fetchOffers();
+class OffersNotifier extends AsyncNotifier<List<dynamic>> {
+  @override
+  FutureOr<List<dynamic>> build() async {
+    return _fetchOffers();
   }
 
-  Future<void> fetchOffers() async {
+  Future<List<dynamic>> _fetchOffers() async {
+    final riderApi = ref.read(riderApiProvider);
+    final offers = await riderApi.getOffers();
+    return offers;
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
     try {
-      state = const AsyncValue.loading();
-      final offers = await apiClient.rider.getOffers();
+      final offers = await _fetchOffers();
       state = AsyncValue.data(offers);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
     }
   }
 
-  Future<void> acceptOffer(String id) async {
-    try {
-      await apiClient.rider.acceptOffer(id);
-      await fetchOffers();
-    } catch (e) {
-      rethrow;
-    }
+  Future<void> acceptOffer(String offerId) async {
+    final riderApi = ref.read(riderApiProvider);
+    await riderApi.acceptOffer(offerId);
+    await refresh();
   }
 
-  Future<void> rejectOffer(String id) async {
-    try {
-      await apiClient.rider.rejectOffer(id);
-      await fetchOffers();
-    } catch (e) {
-      rethrow;
-    }
+  Future<void> rejectOffer(String offerId) async {
+    final riderApi = ref.read(riderApiProvider);
+    await riderApi.rejectOffer(offerId);
+    
+    final currentState = state.valueOrNull ?? [];
+    state = AsyncValue.data(
+      currentState.where((o) => o['id'] != offerId).toList()
+    );
   }
 }
+
+final offersProvider = AsyncNotifierProvider<OffersNotifier, List<dynamic>>(() {
+  return OffersNotifier();
+});

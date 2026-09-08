@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 import { DeliveryMatchingService } from '../delivery-matching/delivery-matching.service';
@@ -217,5 +217,102 @@ export class RidersService {
     await this.deliveryMatchingService.matchNextRider(offer.deliveryId);
     
     return { success: true, message: 'Offer rejected' };
+  }
+
+  async updateLocation(userId: string, dto: { deliveryId: string; latitude: number; longitude: number; accuracyM?: number }) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    // Verify delivery
+    const deliveries = await this.prisma.$queryRaw<any[]>`
+      SELECT id, status FROM deliveries 
+      WHERE id = ${dto.deliveryId}::uuid AND "riderId" = ${riderProfile.id}::uuid
+      LIMIT 1
+    `;
+    
+    if (!deliveries || deliveries.length === 0) {
+      throw new ForbiddenException('Delivery not found or not assigned to you');
+    }
+
+    const delivery = deliveries[0];
+    const activeStatuses = [
+      'RIDER_ASSIGNED',
+      'RIDER_ARRIVING_PICKUP',
+      'PICKED_UP',
+      'IN_TRANSIT',
+      'ARRIVING_DESTINATION'
+    ];
+
+    if (!activeStatuses.includes(delivery.status)) {
+      throw new BadRequestException('Delivery is not in an active tracking state');
+    }
+
+    // Insert Location Update with PostGIS
+    const accuracy = dto.accuracyM ?? null;
+    await this.prisma.$executeRaw`
+      INSERT INTO rider_location_updates (
+        "id", "riderId", "deliveryId", "location", "accuracyM", "recordedAt"
+      ) VALUES (
+        gen_random_uuid(),
+        ${riderProfile.id}::uuid,
+        ${delivery.id}::uuid,
+        ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326),
+        ${accuracy},
+        NOW()
+      )
+    `;
+
+    return { success: true };
+  }
+
+  async getActiveDelivery(userId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({
+      where: { userId },
+    });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    const activeStatuses = [
+      'RIDER_ASSIGNED',
+      'RIDER_ARRIVING_PICKUP',
+      'PICKED_UP',
+      'IN_TRANSIT',
+      'ARRIVING_DESTINATION'
+    ];
+
+    const deliveries = await this.prisma.$queryRaw<any[]>`
+      SELECT 
+        d.*,
+        json_build_object(
+          'addressLine', pa."addressLine",
+          'area', pa."area",
+          'city', pa."city",
+          'state', pa."state",
+          'longitude', ST_X(pa.location::geometry),
+          'latitude', ST_Y(pa.location::geometry)
+        ) as "pickupAddress",
+        json_build_object(
+          'addressLine', da."addressLine",
+          'area', da."area",
+          'city', da."city",
+          'state', da."state",
+          'longitude', ST_X(da.location::geometry),
+          'latitude', ST_Y(da.location::geometry)
+        ) as "destinationAddress"
+      FROM deliveries d
+      LEFT JOIN addresses pa ON d."pickupAddressId" = pa.id
+      LEFT JOIN addresses da ON d."destinationAddressId" = da.id
+      WHERE d."riderId" = ${riderProfile.id}::uuid 
+        AND d."status" = ANY(${activeStatuses}::"DeliveryStatus"[])
+      ORDER BY d."updatedAt" DESC
+      LIMIT 1
+    `;
+
+    if (!deliveries || deliveries.length === 0) {
+      return null;
+    }
+
+    return deliveries[0];
   }
 }

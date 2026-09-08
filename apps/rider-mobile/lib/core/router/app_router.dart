@@ -8,6 +8,7 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/jobs/presentation/jobs_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/jobs/presentation/offer_detail_screen.dart';
+import '../../features/deliveries/presentation/active_delivery_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -59,6 +60,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/profile',
             builder: (context, state) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: '/active-delivery',
+            builder: (context, state) => const ActiveDeliveryScreen(),
           ),
         ],
       ),

@@ -23,7 +23,7 @@ class _OfferDetailScreenState extends ConsumerState<OfferDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Offer accepted successfully!')),
         );
-        context.go('/home');
+        context.go('/active-delivery');
       }
     } catch (e) {
       if (mounted) {
