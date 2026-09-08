@@ -14,7 +14,10 @@ class Delivery {
   final String currency;
   final DateTime requestedAt;
   final DateTime? confirmedAt;
+  final DateTime? assignedAt;
+  final DateTime? arrivingAt;
   final DateTime? pickedUpAt;
+  final DateTime? inTransitAt;
   final DateTime? deliveredAt;
   final DateTime? cancelledAt;
   final DateTime createdAt;
@@ -41,7 +44,10 @@ class Delivery {
     this.currency = 'NGN',
     required this.requestedAt,
     this.confirmedAt,
+    this.assignedAt,
+    this.arrivingAt,
     this.pickedUpAt,
+    this.inTransitAt,
     this.deliveredAt,
     this.cancelledAt,
     required this.createdAt,
@@ -79,8 +85,17 @@ class Delivery {
       confirmedAt: json['confirmedAt'] != null
           ? DateTime.parse(json['confirmedAt'] as String)
           : null,
+      assignedAt: json['assignedAt'] != null
+          ? DateTime.parse(json['assignedAt'] as String)
+          : null,
+      arrivingAt: json['arrivingAt'] != null
+          ? DateTime.parse(json['arrivingAt'] as String)
+          : null,
       pickedUpAt: json['pickedUpAt'] != null
           ? DateTime.parse(json['pickedUpAt'] as String)
+          : null,
+      inTransitAt: json['inTransitAt'] != null
+          ? DateTime.parse(json['inTransitAt'] as String)
           : null,
       deliveredAt: json['deliveredAt'] != null
           ? DateTime.parse(json['deliveredAt'] as String)
@@ -100,6 +115,7 @@ class Delivery {
               json['destinationAddress'] as Map<String, dynamic>,
             )
           : null,
+      rider: json['rider'] as Map<String, dynamic>?,
     );
   }
 
@@ -138,7 +154,7 @@ class Delivery {
       status != 'DELIVERED' && status != 'CANCELLED' && status != 'FAILED';
 
   bool get isCancellable =>
-      ['DRAFT', 'QUOTED', 'CONFIRMED', 'SEARCHING_RIDER', 'RIDER_ASSIGNED']
+      ['DRAFT', 'QUOTED', 'CONFIRMED', 'SEARCHING_RIDER']
           .contains(status);
 }
 

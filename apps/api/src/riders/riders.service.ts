@@ -145,7 +145,8 @@ export class RidersService {
       await tx.$executeRaw`
         UPDATE deliveries 
         SET "status" = 'RIDER_ASSIGNED'::"DeliveryStatus", 
-            "riderId" = ${riderProfile.id}::uuid, 
+            "riderId" = ${riderProfile.id}::uuid,
+            "assignedAt" = NOW(),
             "updatedAt" = NOW() 
         WHERE id = ${delivery.id}::uuid
       `;
@@ -314,5 +315,166 @@ export class RidersService {
     }
 
     return deliveries[0];
+  }
+
+  private async _getDeliveryForExecution(tx: any, deliveryId: string, riderId: string) {
+    const deliveries = await tx.$queryRaw<any[]>`
+      SELECT * FROM deliveries 
+      WHERE id = ${deliveryId}::uuid AND "riderId" = ${riderId}::uuid
+      FOR UPDATE
+    `;
+    if (!deliveries || deliveries.length === 0) {
+      throw new NotFoundException('Delivery not found or not assigned to you');
+    }
+    return deliveries[0];
+  }
+
+  async markArriving(userId: string, deliveryId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({ where: { userId } });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    return this.prisma.$transaction(async (tx) => {
+      const delivery = await this._getDeliveryForExecution(tx, deliveryId, riderProfile.id);
+
+      if (delivery.status !== 'RIDER_ASSIGNED') {
+        throw new BadRequestException(`Invalid state transition from ${delivery.status}`);
+      }
+
+      await tx.$executeRaw`
+        UPDATE deliveries 
+        SET "status" = 'RIDER_ARRIVING_PICKUP'::"DeliveryStatus",
+            "arrivingAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE id = ${delivery.id}::uuid
+      `;
+
+      await tx.$executeRaw`
+        INSERT INTO notifications ("id", "userId", "type", "title", "body", "deliveryId", "createdAt", "updatedAt")
+        VALUES (
+          gen_random_uuid(),
+          ${delivery.customerId}::uuid,
+          'RIDER_ARRIVING'::"NotificationType",
+          'Rider is arriving',
+          'Your rider is on the way to the pickup location.',
+          ${delivery.id}::uuid,
+          NOW(),
+          NOW()
+        )
+      `;
+
+      return { success: true, status: 'RIDER_ARRIVING_PICKUP' };
+    });
+  }
+
+  async confirmPickup(userId: string, deliveryId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({ where: { userId } });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    return this.prisma.$transaction(async (tx) => {
+      const delivery = await this._getDeliveryForExecution(tx, deliveryId, riderProfile.id);
+
+      if (delivery.status !== 'RIDER_ARRIVING_PICKUP' && delivery.status !== 'RIDER_ASSIGNED') {
+        throw new BadRequestException(`Invalid state transition from ${delivery.status}`);
+      }
+
+      await tx.$executeRaw`
+        UPDATE deliveries 
+        SET "status" = 'PICKED_UP'::"DeliveryStatus",
+            "pickedUpAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE id = ${delivery.id}::uuid
+      `;
+
+      await tx.$executeRaw`
+        INSERT INTO notifications ("id", "userId", "type", "title", "body", "deliveryId", "createdAt", "updatedAt")
+        VALUES (
+          gen_random_uuid(),
+          ${delivery.customerId}::uuid,
+          'PACKAGE_PICKED_UP'::"NotificationType",
+          'Package picked up',
+          'Your package has been picked up by the rider.',
+          ${delivery.id}::uuid,
+          NOW(),
+          NOW()
+        )
+      `;
+
+      return { success: true, status: 'PICKED_UP' };
+    });
+  }
+
+  async startDelivery(userId: string, deliveryId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({ where: { userId } });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    return this.prisma.$transaction(async (tx) => {
+      const delivery = await this._getDeliveryForExecution(tx, deliveryId, riderProfile.id);
+
+      if (delivery.status !== 'PICKED_UP') {
+        throw new BadRequestException(`Invalid state transition from ${delivery.status}`);
+      }
+
+      await tx.$executeRaw`
+        UPDATE deliveries 
+        SET "status" = 'IN_TRANSIT'::"DeliveryStatus",
+            "inTransitAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE id = ${delivery.id}::uuid
+      `;
+
+      await tx.$executeRaw`
+        INSERT INTO notifications ("id", "userId", "type", "title", "body", "deliveryId", "createdAt", "updatedAt")
+        VALUES (
+          gen_random_uuid(),
+          ${delivery.customerId}::uuid,
+          'DELIVERY_IN_TRANSIT'::"NotificationType",
+          'Delivery in transit',
+          'Your package is now in transit to the destination.',
+          ${delivery.id}::uuid,
+          NOW(),
+          NOW()
+        )
+      `;
+
+      return { success: true, status: 'IN_TRANSIT' };
+    });
+  }
+
+  async completeDelivery(userId: string, deliveryId: string) {
+    const riderProfile = await this.prisma.riderProfile.findUnique({ where: { userId } });
+    if (!riderProfile) throw new NotFoundException('Rider profile missing');
+
+    return this.prisma.$transaction(async (tx) => {
+      const delivery = await this._getDeliveryForExecution(tx, deliveryId, riderProfile.id);
+
+      if (delivery.status !== 'IN_TRANSIT' && delivery.status !== 'ARRIVING_DESTINATION') {
+        throw new BadRequestException(`Invalid state transition from ${delivery.status}`);
+      }
+
+      await tx.$executeRaw`
+        UPDATE deliveries 
+        SET "status" = 'DELIVERED'::"DeliveryStatus",
+            "deliveredAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE id = ${delivery.id}::uuid
+      `;
+
+      await tx.$executeRaw`
+        INSERT INTO notifications ("id", "userId", "type", "title", "body", "deliveryId", "createdAt", "updatedAt")
+        VALUES (
+          gen_random_uuid(),
+          ${delivery.customerId}::uuid,
+          'DELIVERY_COMPLETED'::"NotificationType",
+          'Delivery completed',
+          'Your package has been successfully delivered.',
+          ${delivery.id}::uuid,
+          NOW(),
+          NOW()
+        )
+      `;
+
+      // Trigger matching/business logic for next status, although it is terminal here
+      return { success: true, status: 'DELIVERED' };
+    });
   }
 }

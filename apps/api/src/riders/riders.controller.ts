@@ -88,4 +88,32 @@ export class RidersController {
     const data = await this.ridersService.getActiveDelivery(userId);
     return { success: true, data };
   }
+
+  @Post('me/deliveries/:id/arriving')
+  @Roles(UserRole.RIDER)
+  async markArriving(@CurrentUser('id') userId: string, @Param('id') deliveryId: string) {
+    const data = await this.ridersService.markArriving(userId, deliveryId);
+    return { success: true, data };
+  }
+
+  @Post('me/deliveries/:id/pickup')
+  @Roles(UserRole.RIDER)
+  async confirmPickup(@CurrentUser('id') userId: string, @Param('id') deliveryId: string) {
+    const data = await this.ridersService.confirmPickup(userId, deliveryId);
+    return { success: true, data };
+  }
+
+  @Post('me/deliveries/:id/start')
+  @Roles(UserRole.RIDER)
+  async startDelivery(@CurrentUser('id') userId: string, @Param('id') deliveryId: string) {
+    const data = await this.ridersService.startDelivery(userId, deliveryId);
+    return { success: true, data };
+  }
+
+  @Post('me/deliveries/:id/complete')
+  @Roles(UserRole.RIDER)
+  async completeDelivery(@CurrentUser('id') userId: string, @Param('id') deliveryId: string) {
+    const data = await this.ridersService.completeDelivery(userId, deliveryId);
+    return { success: true, data };
+  }
 }

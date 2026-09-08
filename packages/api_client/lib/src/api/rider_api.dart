@@ -69,4 +69,20 @@ class RiderApi {
     final response = await dio.get('/riders/me/deliveries/active');
     return response.data['data'];
   }
+
+  Future<void> markArriving(String deliveryId) async {
+    await dio.post('/riders/me/deliveries/$deliveryId/arriving');
+  }
+
+  Future<void> confirmPickup(String deliveryId) async {
+    await dio.post('/riders/me/deliveries/$deliveryId/pickup');
+  }
+
+  Future<void> startDelivery(String deliveryId) async {
+    await dio.post('/riders/me/deliveries/$deliveryId/start');
+  }
+
+  Future<void> completeDelivery(String deliveryId) async {
+    await dio.post('/riders/me/deliveries/$deliveryId/complete');
+  }
 }

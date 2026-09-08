@@ -280,7 +280,10 @@ model Delivery {
 
   requestedAt DateTime  @default(now())
   confirmedAt DateTime?
+  assignedAt  DateTime?
+  arrivingAt  DateTime?
   pickedUpAt  DateTime?
+  inTransitAt DateTime?
   deliveredAt DateTime?
   cancelledAt DateTime?
 
@@ -353,6 +356,7 @@ enum NotificationType {
   RIDER_ASSIGNED
   RIDER_ARRIVING
   PACKAGE_PICKED_UP
+  DELIVERY_IN_TRANSIT
   DELIVERY_COMPLETED
   DELIVERY_CANCELLED
   PAYMENT_SUCCESSFUL

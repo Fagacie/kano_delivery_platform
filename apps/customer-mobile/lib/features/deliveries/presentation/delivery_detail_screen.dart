@@ -451,10 +451,25 @@ class _DeliveryDetailScreenState extends ConsumerState<DeliveryDetailScreen> {
                             label: 'Confirmed',
                             time: delivery.confirmedAt!,
                           ),
+                        if (delivery.assignedAt != null)
+                          _TimelineRow(
+                            label: 'Rider Assigned',
+                            time: delivery.assignedAt!,
+                          ),
+                        if (delivery.arrivingAt != null)
+                          _TimelineRow(
+                            label: 'Arriving at Pickup',
+                            time: delivery.arrivingAt!,
+                          ),
                         if (delivery.pickedUpAt != null)
                           _TimelineRow(
                             label: 'Picked Up',
                             time: delivery.pickedUpAt!,
+                          ),
+                        if (delivery.inTransitAt != null)
+                          _TimelineRow(
+                            label: 'In Transit',
+                            time: delivery.inTransitAt!,
                           ),
                         if (delivery.deliveredAt != null)
                           _TimelineRow(

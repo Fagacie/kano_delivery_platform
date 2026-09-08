@@ -59,6 +59,14 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
     final deliveryAsync = ref.watch(activeDeliveryProvider);
     final locationState = ref.watch(riderLocationProvider);
 
+    // Listen for delivery completion to stop tracking
+    ref.listen<AsyncValue<Map<String, dynamic>?>>(activeDeliveryProvider, (previous, next) {
+      final status = next.valueOrNull?['status'];
+      if (status == 'DELIVERED' || status == 'CANCELLED') {
+        ref.read(riderLocationProvider.notifier).stopTracking();
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Active Delivery'),
@@ -66,7 +74,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              ref.invalidate(activeDeliveryProvider);
+              ref.read(activeDeliveryProvider.notifier).refresh();
             },
           )
         ],
@@ -77,6 +85,9 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
             return const Center(child: Text('No active delivery found.'));
           }
 
+          final status = delivery['status'] as String;
+          final deliveryId = delivery['id'] as String;
+          
           final pickupLat = delivery['pickupAddress']['latitude'] as double;
           final pickupLng = delivery['pickupAddress']['longitude'] as double;
           final destLat = delivery['destinationAddress']['latitude'] as double;
@@ -111,6 +122,9 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
             );
           }
 
+          final isBeforePickup = status == 'RIDER_ASSIGNED' || status == 'RIDER_ARRIVING_PICKUP';
+          final isTerminal = status == 'DELIVERED' || status == 'CANCELLED';
+
           return Column(
             children: [
               if (locationState.error != null)
@@ -143,11 +157,11 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  boxShadow: [
+                  boxShadow: const [
                     BoxShadow(
                       color: Colors.black12,
                       blurRadius: 10,
-                      offset: const Offset(0, -2),
+                      offset: Offset(0, -2),
                     )
                   ],
                 ),
@@ -155,29 +169,104 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Status: ${delivery['status']}',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      'Status: $status',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            icon: const Icon(Icons.navigation),
-                            label: const Text('To Pickup'),
-                            onPressed: () => _launchMaps(pickupLat, pickupLng),
+                    
+                    if (!isTerminal)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              icon: const Icon(Icons.navigation),
+                              label: Text(isBeforePickup ? 'Navigate to Pickup' : 'Navigate to Destination'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                                foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                              ),
+                              onPressed: () {
+                                if (isBeforePickup) {
+                                  _launchMaps(pickupLat, pickupLng);
+                                } else {
+                                  _launchMaps(destLat, destLng);
+                                }
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            icon: const Icon(Icons.navigation),
-                            label: const Text('To Dest'),
-                            onPressed: () => _launchMaps(destLat, destLng),
+                        ],
+                      ),
+                      
+                    const SizedBox(height: 12),
+                    
+                    if (status == 'RIDER_ASSIGNED')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => ref.read(activeDeliveryProvider.notifier).markArriving(deliveryId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
                           ),
+                          child: const Text('I\'m Arriving', style: TextStyle(fontSize: 16)),
                         ),
-                      ],
-                    ),
+                      ),
+                      
+                    if (status == 'RIDER_ARRIVING_PICKUP')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => ref.read(activeDeliveryProvider.notifier).confirmPickup(deliveryId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text('Confirm Pickup', style: TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                      
+                    if (status == 'PICKED_UP')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => ref.read(activeDeliveryProvider.notifier).startDelivery(deliveryId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text('Start Delivery', style: TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                      
+                    if (status == 'IN_TRANSIT')
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => ref.read(activeDeliveryProvider.notifier).completeDelivery(deliveryId),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text('Complete Delivery', style: TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                      
+                    if (isTerminal)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: null,
+                          style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                          child: Text('Delivery $status', style: const TextStyle(fontSize: 16)),
+                        ),
+                      ),
                   ],
                 ),
               ),
